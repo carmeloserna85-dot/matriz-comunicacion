@@ -1,0 +1,2719 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>Matriz de Comunicación · Herramienta Clínica</title>
+
+  <!-- ── PWA: manifest y theme ── -->
+  <link rel="manifest" href="manifest.json" />
+  <meta name="theme-color" content="#1D9E75" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="MatrizComm" />
+  <meta name="mobile-web-app-capable" content="yes" />
+
+  <!-- ── SEO / descripción ── -->
+  <meta name="description" content="Herramienta clínica de evaluación comunicativa basada en la Matriz de Comunicación de Rowland. Para equipos de Atención Temprana." />
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.0/chart.umd.min.js"></script>
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: var(--font-sans); }
+:root {
+  /* ── Tipografía ── */
+  --font-sans: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+
+  /* ── Radios ── */
+  --border-radius-sm: 6px;
+  --border-radius-md: 10px;
+  --border-radius-lg: 14px;
+
+  /* ── Colores de superficie (tema claro) ── */
+  --color-background-primary:   #FFFFFF;
+  --color-background-secondary: #F5F5F7;
+  --color-border-tertiary:      #E0E0E5;
+  --color-text-primary:         #1A1A1E;
+  --color-text-secondary:       #6B6B78;
+
+  /* ── Paleta de acento ── */
+  --teal: #1D9E75; --teal-light: #E1F5EE; --teal-mid: #5DCAA5;
+  --purple: #534AB7; --purple-light: #EEEDFE;
+  --amber: #BA7517; --amber-light: #FAEEDA;
+  --coral: #D85A30; --coral-light: #FAECE7;
+  --blue: #185FA5; --blue-light: #E6F1FB;
+  --green: #3B6D11; --green-light: #EAF3DE;
+}
+.app { padding: 1rem 0; }
+.header { text-align: center; padding: 1.5rem 1rem 1rem; border-bottom: 0.5px solid var(--color-border-tertiary); margin-bottom: 1.5rem; }
+.header h1 { font-size: 20px; font-weight: 500; color: var(--color-text-primary); }
+.header p { font-size: 13px; color: var(--color-text-secondary); margin-top: 4px; }
+.step-nav { display: flex; gap: 4px; padding: 0 1rem; margin-bottom: 1.5rem; overflow-x: auto; }
+.step-pill { flex: 1; min-width: 60px; padding: 6px 4px; border-radius: 20px; font-size: 11px; text-align: center; cursor: pointer; border: 0.5px solid var(--color-border-tertiary); color: var(--color-text-secondary); background: var(--color-background-primary); transition: all 0.2s; white-space: nowrap; }
+.step-pill.active { background: var(--teal-light); color: var(--teal); border-color: var(--teal-mid); font-weight: 500; }
+.step-pill.done { background: var(--color-background-secondary); color: var(--color-text-secondary); }
+.step-pill.done::before { content: "✓ "; }
+.section { display: none; padding: 0 1rem; }
+.section.active { display: block; }
+.section-title { font-size: 17px; font-weight: 500; color: var(--color-text-primary); margin-bottom: 4px; }
+.section-desc { font-size: 13px; color: var(--color-text-secondary); margin-bottom: 1.25rem; line-height: 1.5; }
+.info-card { background: var(--blue-light); border-radius: var(--border-radius-lg); padding: 12px 16px; margin-bottom: 1.25rem; font-size: 13px; color: var(--blue); line-height: 1.5; }
+.child-form { background: var(--color-background-primary); border: 0.5px solid var(--color-border-tertiary); border-radius: var(--border-radius-lg); padding: 1rem; margin-bottom: 1rem; }
+.form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 12px; }
+.form-row.single { grid-template-columns: 1fr; }
+.field label { font-size: 12px; color: var(--color-text-secondary); display: block; margin-bottom: 4px; }
+.field input, .field select, .field textarea { width: 100%; font-size: 14px; padding: 8px 10px; border: 0.5px solid var(--color-border-tertiary); border-radius: var(--border-radius-md); background: var(--color-background-primary); color: var(--color-text-primary); }
+.field textarea { height: 60px; resize: none; }
+.selector-card { border: 0.5px solid var(--color-border-tertiary); border-radius: var(--border-radius-lg); padding: 14px 16px; margin-bottom: 10px; cursor: pointer; transition: all 0.2s; background: var(--color-background-primary); }
+.selector-card:hover { border-color: var(--teal-mid); background: var(--teal-light); }
+.selector-card.selected { border-color: var(--teal); background: var(--teal-light); }
+.selector-card .card-letter { display: inline-block; width: 28px; height: 28px; border-radius: 50%; background: var(--teal); color: white; text-align: center; line-height: 28px; font-size: 13px; font-weight: 500; margin-right: 10px; flex-shrink: 0; }
+.selector-card .card-letter.b { background: var(--purple); }
+.selector-card .card-letter.c { background: var(--coral); }
+.selector-card .card-header { display: flex; align-items: center; margin-bottom: 6px; }
+.selector-card .card-title { font-size: 14px; font-weight: 500; color: var(--color-text-primary); }
+.selector-card .card-body { font-size: 12px; color: var(--color-text-secondary); line-height: 1.5; padding-left: 38px; }
+.question-block { background: var(--color-background-primary); border: 0.5px solid var(--color-border-tertiary); border-radius: var(--border-radius-lg); padding: 14px 16px; margin-bottom: 12px; }
+.question-block .q-header { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; }
+.q-badge { background: var(--teal-light); color: var(--teal); font-size: 11px; font-weight: 500; padding: 3px 8px; border-radius: 20px; }
+.q-badge.nivel2 { background: var(--purple-light); color: var(--purple); }
+.q-badge.nivel3 { background: var(--coral-light); color: var(--coral); }
+.q-title { font-size: 14px; font-weight: 500; color: var(--color-text-primary); }
+.q-desc { font-size: 12px; color: var(--color-text-secondary); margin-bottom: 12px; line-height: 1.5; }
+.behaviors-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+/* ── Behavior items: clickable cells with 3-state cycling ── */
+.behavior-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 10px;
+  border: 1.5px solid var(--color-border-tertiary);
+  border-radius: var(--border-radius-md);
+  cursor: pointer;
+  font-size: 12px;
+  color: var(--color-text-secondary);
+  background: var(--color-background-primary);
+  transition: background 0.22s ease, border-color 0.22s ease,
+              color 0.22s ease, box-shadow 0.18s ease, transform 0.1s ease;
+  user-select: none;
+  -webkit-user-select: none;
+  position: relative;
+  outline: none;
+  overflow: visible; /* permite que el botón lápiz sobresalga del borde */
+}
+.behavior-item:hover {
+  border-color: var(--teal-mid);
+  box-shadow: 0 1px 4px rgba(29,158,117,0.12);
+}
+.behavior-item:active {
+  transform: scale(0.97);
+}
+/* State 0: default — plain border, no fill (already base style) */
+
+/* State 1: EMERGENTE — amber/orange */
+.behavior-item.emergente {
+  background: var(--amber-light);
+  border-color: var(--amber);
+  color: var(--amber);
+  box-shadow: 0 1px 6px rgba(186,117,23,0.18);
+}
+.behavior-item.emergente:hover {
+  border-color: var(--amber);
+  box-shadow: 0 2px 8px rgba(186,117,23,0.26);
+}
+
+/* State 2: DOMINADO — green */
+.behavior-item.dominado {
+  background: var(--green-light);
+  border-color: var(--green);
+  color: var(--green);
+  box-shadow: 0 1px 6px rgba(59,109,17,0.18);
+}
+.behavior-item.dominado:hover {
+  border-color: var(--green);
+  box-shadow: 0 2px 8px rgba(59,109,17,0.26);
+}
+
+/* State icon: the "/" or "X" badge */
+.behavior-item .b-icon {
+  width: 22px;
+  height: 22px;
+  border-radius: 5px;
+  border: 1.5px solid currentColor;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 12px;
+  font-weight: 700;
+  flex-shrink: 0;
+  transition: background 0.22s ease, border-color 0.22s ease;
+  line-height: 1;
+}
+/* Filled icon backgrounds for better accessibility / contrast */
+.behavior-item.emergente .b-icon {
+  background: var(--amber);
+  border-color: var(--amber);
+  color: white;
+}
+.behavior-item.dominado .b-icon {
+  background: var(--green);
+  border-color: var(--green);
+  color: white;
+}
+
+/* Tooltip hint for keyboard/screen-reader users */
+.behavior-item[title]:focus-visible {
+  outline: 2px solid var(--teal);
+  outline-offset: 2px;
+}
+
+/* Mini legend strip above behaviors grid */
+.behaviors-legend {
+  display: flex;
+  gap: 12px;
+  margin-bottom: 8px;
+  font-size: 11px;
+  color: var(--color-text-secondary);
+  align-items: center;
+}
+.behaviors-legend-item {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.legend-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 2px;
+  flex-shrink: 0;
+}
+.legend-dot.empty   { background: var(--color-background-secondary); border: 1px solid var(--color-border-tertiary); }
+.legend-dot.em      { background: var(--amber); }
+.legend-dot.dom     { background: var(--green); }
+.level-tabs { display: flex; gap: 4px; margin-bottom: 12px; flex-wrap: wrap; }
+.level-tab { padding: 4px 10px; border-radius: 20px; font-size: 11px; border: 0.5px solid var(--color-border-tertiary); cursor: pointer; color: var(--color-text-secondary); }
+.level-tab.active { background: var(--color-background-secondary); font-weight: 500; color: var(--color-text-primary); }
+.nav-buttons { display: flex; gap: 10px; padding: 1rem; border-top: 0.5px solid var(--color-border-tertiary); margin-top: 1.5rem; }
+.btn { padding: 9px 20px; border-radius: var(--border-radius-md); font-size: 14px; cursor: pointer; border: 0.5px solid var(--color-border-tertiary); background: var(--color-background-primary); color: var(--color-text-primary); transition: all 0.15s; }
+.btn:hover { background: var(--color-background-secondary); }
+.btn.primary { background: var(--teal); color: white; border-color: var(--teal); font-weight: 500; }
+.btn.primary:hover { opacity: 0.9; }
+.btn.ai-btn { background: var(--purple-light); color: var(--purple); border-color: var(--purple); }
+.btn.ai-btn:hover { opacity: 0.85; }
+.tag-nivel { display: inline-block; padding: 2px 8px; border-radius: 10px; font-size: 11px; font-weight: 500; }
+.tag-n1 { background: #E1F5EE; color: var(--teal); }
+.tag-n2 { background: #EEEDFE; color: var(--purple); }
+.tag-n3 { background: #FAECE7; color: var(--coral); }
+.tag-n4 { background: #FAEEDA; color: var(--amber); }
+.progress-bar-outer { height: 4px; background: var(--color-background-secondary); border-radius: 2px; margin-bottom: 1.5rem; }
+.progress-bar-inner { height: 4px; background: var(--teal); border-radius: 2px; transition: width 0.4s ease; }
+
+/* Fix #02-04: clases de resumen de informe IA */
+.summary-box { background: var(--color-background-secondary); border-radius: var(--border-radius-lg); padding: 14px 16px; margin-bottom: 1rem; }
+.summary-label { font-size: 11px; color: var(--color-text-secondary); margin-bottom: 2px; }
+.summary-value { font-size: 15px; font-weight: 500; color: var(--color-text-primary); }
+.rec-card { border-radius: var(--border-radius-lg); padding: 14px 16px; margin-bottom: 10px; }
+.rec-card.familia   { background: var(--blue-light);   border: 0.5px solid #B5D4F4; }
+.rec-card.entorno   { background: var(--green-light);  border: 0.5px solid #C0DD97; }
+.rec-card.estrategia{ background: var(--teal-light);   border: 0.5px solid #9FE1CB; }
+.rec-card.objetivo  { background: var(--purple-light); border: 0.5px solid #CECBF6; }
+.rec-card-header { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
+.rec-tag { font-size: 11px; font-weight: 500; padding: 2px 8px; border-radius: 10px; }
+.rec-tag.familia   { background: #B5D4F4; color: var(--blue); }
+.rec-tag.entorno   { background: #C0DD97; color: var(--green); }
+.rec-tag.estrategia{ background: #9FE1CB; color: var(--teal); }
+.rec-tag.objetivo  { background: #CECBF6; color: var(--purple); }
+.rec-body { font-size: 12px; color: var(--color-text-secondary); line-height: 1.6; }
+
+/* ── PASO 2: Botón de nota flotante en cada casilla ── */
+.edit-note-btn {
+  position: absolute;
+  top: -7px;
+  right: -7px;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: var(--color-background-primary);
+  border: 1.5px solid var(--color-border-tertiary);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 10px;
+  cursor: pointer;
+  color: var(--color-text-secondary);
+  transition: background 0.18s, border-color 0.18s, color 0.18s, transform 0.15s;
+  z-index: 2;
+  line-height: 1;
+  /* stop the pencil btn from triggering the parent cycleBehavior */
+  pointer-events: auto;
+}
+.edit-note-btn:hover {
+  background: var(--blue-light);
+  border-color: var(--blue);
+  color: var(--blue);
+  transform: scale(1.15);
+}
+/* When the cell has a saved note the button turns teal */
+.behavior-item.has-note .edit-note-btn {
+  background: var(--teal-light);
+  border-color: var(--teal);
+  color: var(--teal);
+}
+
+/* ── Nota-dot indicator on cells with saved notes ── */
+.note-dot {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--teal);
+  border: 1.5px solid var(--color-background-primary);
+  pointer-events: none;
+  z-index: 3;
+  /* shown only when .has-note is present */
+  display: none;
+}
+.behavior-item.has-note .note-dot {
+  display: block;
+}
+
+/* ── Modal overlay ── */
+.modal-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0,0,0,0.38);
+  z-index: 1000;
+  display: flex;
+  align-items: flex-end;        /* sheet slides up from bottom on mobile */
+  justify-content: center;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.22s ease;
+}
+.modal-overlay.open {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+/* ── Modal sheet ── */
+.modal-sheet {
+  background: var(--color-background-primary);
+  border-radius: 20px 20px 0 0;
+  width: 100%;
+  max-width: 560px;
+  padding: 0 0 env(safe-area-inset-bottom, 16px);
+  transform: translateY(30px);
+  transition: transform 0.26s cubic-bezier(0.34,1.2,0.64,1);
+  max-height: 92vh;
+  overflow-y: auto;
+}
+.modal-overlay.open .modal-sheet {
+  transform: translateY(0);
+}
+
+/* drag handle */
+.modal-handle {
+  width: 36px;
+  height: 4px;
+  border-radius: 2px;
+  background: var(--color-border-tertiary);
+  margin: 10px auto 0;
+}
+
+.modal-header {
+  padding: 14px 16px 10px;
+  border-bottom: 0.5px solid var(--color-border-tertiary);
+}
+.modal-title {
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--color-text-primary);
+  margin-bottom: 4px;
+}
+.modal-subtitle {
+  font-size: 12px;
+  color: var(--color-text-secondary);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.modal-state-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 8px;
+  border-radius: 10px;
+  font-size: 11px;
+  font-weight: 500;
+}
+.modal-state-badge.ninguno  { background: var(--color-background-secondary); color: var(--color-text-secondary); }
+.modal-state-badge.emergente{ background: var(--amber-light); color: var(--amber); }
+.modal-state-badge.dominado { background: var(--green-light);  color: var(--green); }
+
+.modal-body {
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.modal-field label {
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--color-text-secondary);
+  display: block;
+  margin-bottom: 5px;
+}
+.modal-field select,
+.modal-field textarea {
+  width: 100%;
+  font-size: 13px;
+  padding: 9px 11px;
+  border: 1px solid var(--color-border-tertiary);
+  border-radius: var(--border-radius-md);
+  background: var(--color-background-primary);
+  color: var(--color-text-primary);
+  transition: border-color 0.15s;
+}
+.modal-field select:focus,
+.modal-field textarea:focus {
+  outline: none;
+  border-color: var(--teal);
+  box-shadow: 0 0 0 3px rgba(29,158,117,0.12);
+}
+.modal-field textarea {
+  height: 90px;
+  resize: none;
+  line-height: 1.55;
+}
+
+.modal-footer {
+  display: flex;
+  gap: 8px;
+  padding: 0 16px 16px;
+}
+.modal-footer .btn {
+  flex: 1;
+  text-align: center;
+}
+
+/* ── Nota preview chip inside behavior-item when note is saved ── */
+.note-preview {
+  display: none;
+  font-size: 10px;
+  color: var(--teal);
+  font-style: italic;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 90px;
+  line-height: 1.2;
+}
+.behavior-item.has-note .note-preview {
+  display: block;
+}
+/* ══════════════════════════════════════════
+   PASO 3 — Perfil de comunicación
+   ══════════════════════════════════════════ */
+
+/* ── Métricas ── */
+.metric-row {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 8px;
+  margin-bottom: 1rem;
+}
+@media (max-width: 480px) {
+  .metric-row { grid-template-columns: repeat(2, 1fr); }
+}
+.metric-card {
+  background: var(--color-background-secondary);
+  border-radius: var(--border-radius-md);
+  padding: 12px;
+  text-align: center;
+  border: 0.5px solid var(--color-border-tertiary);
+}
+.metric-num {
+  font-size: 26px;
+  font-weight: 600;
+  color: var(--color-text-primary);
+  line-height: 1.1;
+}
+.metric-lbl {
+  font-size: 11px;
+  color: var(--color-text-secondary);
+  margin-top: 3px;
+  line-height: 1.3;
+}
+
+/* ── Radar chart ── */
+.chart-container {
+  background: var(--color-background-primary);
+  border: 0.5px solid var(--color-border-tertiary);
+  border-radius: var(--border-radius-lg);
+  padding: 1rem;
+  margin-bottom: 1rem;
+}
+.chart-title {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--color-text-secondary);
+  margin-bottom: 12px;
+}
+.radar-wrap {
+  display: flex;
+  justify-content: center;
+  /* full-width responsive canvas */
+}
+.radar-wrap canvas {
+  max-width: 100%;
+  height: auto !important;
+}
+
+/* ── Legend under radar ── */
+.radar-legend {
+  display: flex;
+  justify-content: center;
+  gap: 16px;
+  margin-top: 10px;
+  flex-wrap: wrap;
+}
+.radar-legend-item {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 11px;
+  color: var(--color-text-secondary);
+}
+.radar-legend-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+/* ── Barras por área ── */
+.profile-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 8px;
+  margin-bottom: 1rem;
+}
+.nivel-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 14px;
+  background: var(--color-background-primary);
+  border: 0.5px solid var(--color-border-tertiary);
+  border-radius: var(--border-radius-md);
+}
+.nivel-label {
+  font-size: 12px;
+  color: var(--color-text-secondary);
+  min-width: 100px;
+}
+.nivel-bar-wrap {
+  flex: 1;
+  height: 8px;
+  background: var(--color-background-secondary);
+  border-radius: 4px;
+  overflow: hidden;
+}
+.nivel-bar {
+  height: 100%;
+  border-radius: 4px;
+  transition: width 0.8s cubic-bezier(0.16,1,0.3,1);
+  min-width: 0;
+}
+.nivel-score {
+  font-size: 12px;
+  font-weight: 600;
+  min-width: 38px;
+  text-align: right;
+}
+
+/* ── Desglose por función comunicativa ── */
+.func-section-title {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--color-text-secondary);
+  margin: 1.25rem 0 8px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.func-section-title::after {
+  content: '';
+  flex: 1;
+  height: 0.5px;
+  background: var(--color-border-tertiary);
+}
+.func-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+  margin-bottom: 1rem;
+}
+@media (max-width: 380px) {
+  .func-grid { grid-template-columns: 1fr; }
+}
+.func-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 10px;
+  border-radius: var(--border-radius-md);
+  border: 0.5px solid var(--color-border-tertiary);
+  background: var(--color-background-primary);
+  font-size: 11px;
+  color: var(--color-text-secondary);
+  transition: background 0.15s;
+}
+.func-row.has-dominado {
+  background: var(--green-light);
+  border-color: #C0DD97;
+  color: var(--green);
+}
+.func-row.has-emergente {
+  background: var(--amber-light);
+  border-color: #E8C97A;
+  color: var(--amber);
+}
+.func-row.empty {
+  opacity: 0.55;
+}
+.func-badge {
+  width: 18px;
+  height: 18px;
+  border-radius: 4px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 10px;
+  font-weight: 700;
+  flex-shrink: 0;
+}
+.func-badge.dom  { background: var(--green);   color: white; }
+.func-badge.em   { background: var(--amber);   color: white; }
+.func-badge.none { background: var(--color-background-secondary); color: var(--color-text-secondary); border: 0.5px solid var(--color-border-tertiary); }
+.func-name { flex: 1; line-height: 1.3; }
+.func-count {
+  font-size: 10px;
+  font-weight: 500;
+  padding: 1px 6px;
+  border-radius: 8px;
+  background: rgba(0,0,0,0.06);
+  white-space: nowrap;
+}
+
+/* ── Panel de notas de rutinas en el perfil ── */
+.notes-panel {
+  background: var(--teal-light);
+  border: 0.5px solid var(--teal-mid);
+  border-radius: var(--border-radius-lg);
+  padding: 14px 16px;
+  margin-bottom: 1rem;
+}
+.notes-panel-title {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--teal);
+  margin-bottom: 10px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.note-entry {
+  display: flex;
+  gap: 8px;
+  padding: 7px 0;
+  border-bottom: 0.5px solid rgba(29,158,117,0.2);
+  font-size: 11px;
+  line-height: 1.5;
+}
+.note-entry:last-child { border-bottom: none; }
+.note-entry-routine {
+  font-weight: 500;
+  color: var(--teal);
+  min-width: 80px;
+  white-space: nowrap;
+}
+.note-entry-text {
+  color: var(--color-text-secondary);
+  flex: 1;
+}
+
+/* ── Tabla de niveles ── */
+.level-summary-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+  margin-bottom: 1rem;
+}
+.level-summary-card {
+  border-radius: var(--border-radius-md);
+  padding: 12px;
+  text-align: center;
+  border: 0.5px solid var(--color-border-tertiary);
+}
+.level-summary-card.lv-a { background: var(--teal-light);   border-color: var(--teal-mid); }
+.level-summary-card.lv-b { background: var(--purple-light); border-color: #AEAAEE; }
+.level-summary-card.lv-c { background: var(--coral-light);  border-color: #EFB499; }
+.level-summary-letter {
+  font-size: 20px;
+  font-weight: 700;
+  margin-bottom: 2px;
+}
+.lv-a .level-summary-letter { color: var(--teal); }
+.lv-b .level-summary-letter { color: var(--purple); }
+.lv-c .level-summary-letter { color: var(--coral); }
+.level-summary-pct {
+  font-size: 18px;
+  font-weight: 600;
+  color: var(--color-text-primary);
+}
+.level-summary-lbl {
+  font-size: 10px;
+  color: var(--color-text-secondary);
+  margin-top: 2px;
+}
+
+/* ── Botón de impresión ── */
+.print-btn {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  color: var(--color-text-secondary);
+  background: var(--color-background-secondary);
+  border: 0.5px solid var(--color-border-tertiary);
+  border-radius: var(--border-radius-md);
+  padding: 8px 14px;
+  cursor: pointer;
+  margin-bottom: 1rem;
+  transition: all 0.15s;
+}
+.print-btn:hover { background: var(--color-border-tertiary); }
+
+/* ══════════════════════════════════════════
+   OPCIÓN B — Gestión de sesión
+   ══════════════════════════════════════════ */
+
+/* ── Barra de herramientas de sesión (debajo del header) ── */
+.session-bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 1rem;
+  background: var(--color-background-secondary);
+  border-bottom: 0.5px solid var(--color-border-tertiary);
+  font-size: 11px;
+  color: var(--color-text-secondary);
+  flex-wrap: wrap;
+}
+.session-bar-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 10px;
+  border-radius: 20px;
+  border: 0.5px solid var(--color-border-tertiary);
+  background: var(--color-background-primary);
+  font-size: 11px;
+  cursor: pointer;
+  color: var(--color-text-secondary);
+  transition: all 0.15s;
+  white-space: nowrap;
+}
+.session-bar-btn:hover { background: var(--color-border-tertiary); }
+.session-bar-btn.danger:hover { background: var(--coral-light); border-color: var(--coral); color: var(--coral); }
+.session-bar-spacer { flex: 1; }
+
+/* ── Indicador de autoguardado ── */
+.save-indicator {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 11px;
+  color: var(--color-text-secondary);
+  transition: color 0.3s;
+}
+.save-indicator.saving { color: var(--amber); }
+.save-indicator.saved  { color: var(--teal); }
+.save-dot {
+  width: 6px; height: 6px;
+  border-radius: 50%;
+  background: currentColor;
+  flex-shrink: 0;
+}
+.save-indicator.saving .save-dot { animation: pulse-dot 0.8s infinite; }
+@keyframes pulse-dot { 0%,100%{opacity:1} 50%{opacity:0.2} }
+
+/* ── Banner de sesión recuperada ── */
+.session-banner {
+  display: none;
+  margin: 0 1rem 1rem;
+  padding: 12px 14px;
+  background: var(--blue-light);
+  border: 0.5px solid #B5D4F4;
+  border-radius: var(--border-radius-lg);
+  font-size: 13px;
+  color: var(--blue);
+  line-height: 1.5;
+}
+.session-banner.visible { display: block; }
+.session-banner-actions {
+  display: flex;
+  gap: 8px;
+  margin-top: 10px;
+  flex-wrap: wrap;
+}
+.session-banner-btn {
+  padding: 6px 14px;
+  border-radius: var(--border-radius-md);
+  border: 0.5px solid #B5D4F4;
+  background: var(--color-background-primary);
+  font-size: 12px;
+  cursor: pointer;
+  color: var(--blue);
+  transition: all 0.15s;
+}
+.session-banner-btn.primary {
+  background: var(--blue);
+  color: white;
+  border-color: var(--blue);
+}
+.session-banner-btn:hover { opacity: 0.85; }
+
+/* ── Modal de confirmación de nueva sesión ── */
+.confirm-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0,0,0,0.4);
+  z-index: 1100;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1rem;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.2s;
+}
+.confirm-overlay.open { opacity: 1; pointer-events: auto; }
+.confirm-card {
+  background: var(--color-background-primary);
+  border-radius: var(--border-radius-lg);
+  padding: 20px;
+  max-width: 340px;
+  width: 100%;
+  box-shadow: 0 8px 32px rgba(0,0,0,0.18);
+  transform: scale(0.95);
+  transition: transform 0.2s cubic-bezier(0.34,1.2,0.64,1);
+}
+.confirm-overlay.open .confirm-card { transform: scale(1); }
+.confirm-title {
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--color-text-primary);
+  margin-bottom: 8px;
+}
+.confirm-body {
+  font-size: 13px;
+  color: var(--color-text-secondary);
+  line-height: 1.55;
+  margin-bottom: 16px;
+}
+.confirm-actions { display: flex; gap: 8px; justify-content: flex-end; }
+.confirm-actions .btn { min-width: 80px; text-align: center; }
+
+/* ══════════════════════════════════════════
+   PASO 4 — Informe IA estructurado
+   ══════════════════════════════════════════ */
+
+/* ── Estado de carga progresivo ── */
+.ai-loading-shell {
+  padding: 1.5rem 0;
+}
+.ai-loading-bar {
+  height: 3px;
+  background: var(--color-background-secondary);
+  border-radius: 2px;
+  margin-bottom: 1.25rem;
+  overflow: hidden;
+}
+.ai-loading-bar-fill {
+  height: 100%;
+  background: linear-gradient(90deg, var(--teal), var(--purple));
+  border-radius: 2px;
+  animation: loading-sweep 1.6s ease-in-out infinite;
+  width: 40%;
+}
+@keyframes loading-sweep {
+  0%   { transform: translateX(-100%); }
+  100% { transform: translateX(350%); }
+}
+.ai-loading-steps {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.ai-loading-step {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 12px;
+  color: var(--color-text-secondary);
+  opacity: 0.4;
+  transition: opacity 0.4s;
+}
+.ai-loading-step.active { opacity: 1; color: var(--teal); }
+.ai-loading-step.done   { opacity: 0.7; color: var(--green); }
+.ai-step-dot {
+  width: 8px; height: 8px;
+  border-radius: 50%;
+  background: currentColor;
+  flex-shrink: 0;
+}
+.ai-loading-step.active .ai-step-dot { animation: pulse-dot 0.8s infinite; }
+
+/* ── Cabecera del informe ── */
+.report-header {
+  background: linear-gradient(135deg, var(--teal-light) 0%, var(--purple-light) 100%);
+  border-radius: var(--border-radius-lg);
+  padding: 16px;
+  margin-bottom: 1rem;
+  border: 0.5px solid var(--color-border-tertiary);
+}
+.report-header-name {
+  font-size: 17px;
+  font-weight: 600;
+  color: var(--color-text-primary);
+  margin-bottom: 4px;
+}
+.report-header-meta {
+  font-size: 12px;
+  color: var(--color-text-secondary);
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-bottom: 10px;
+}
+.report-header-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.report-chip {
+  font-size: 11px;
+  padding: 3px 10px;
+  border-radius: 12px;
+  font-weight: 500;
+}
+.report-chip.dom  { background: var(--green-light);  color: var(--green); }
+.report-chip.em   { background: var(--amber-light);  color: var(--amber); }
+.report-chip.area { background: var(--teal-light);   color: var(--teal);  }
+
+/* ── Tarjetas de sección mejoradas ── */
+.rec-section {
+  margin-bottom: 12px;
+  border-radius: var(--border-radius-lg);
+  border: 0.5px solid var(--color-border-tertiary);
+  overflow: hidden;
+}
+.rec-section-header {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 14px;
+  cursor: pointer;
+  user-select: none;
+  transition: background 0.15s;
+}
+.rec-section-header:hover { background: rgba(0,0,0,0.03); }
+.rec-section-icon {
+  width: 32px; height: 32px;
+  border-radius: 8px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 16px;
+  flex-shrink: 0;
+}
+.rec-section-title {
+  flex: 1;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--color-text-primary);
+}
+.rec-section-chevron {
+  font-size: 12px;
+  color: var(--color-text-secondary);
+  transition: transform 0.2s;
+}
+.rec-section.collapsed .rec-section-chevron { transform: rotate(-90deg); }
+.rec-section-body {
+  padding: 0 14px 14px;
+  font-size: 13px;
+  color: var(--color-text-secondary);
+  line-height: 1.75;
+}
+.rec-section.collapsed .rec-section-body { display: none; }
+
+/* Colores por tipo */
+.rec-section.objetivo  { border-color: #CECBF6; }
+.rec-section.objetivo  .rec-section-header { background: var(--purple-light); }
+.rec-section.objetivo  .rec-section-icon   { background: var(--purple); color: white; }
+
+.rec-section.familia   { border-color: #B5D4F4; }
+.rec-section.familia   .rec-section-header { background: var(--blue-light); }
+.rec-section.familia   .rec-section-icon   { background: var(--blue); color: white; }
+
+.rec-section.entorno   { border-color: #C0DD97; }
+.rec-section.entorno   .rec-section-header { background: var(--green-light); }
+.rec-section.entorno   .rec-section-icon   { background: var(--green); color: white; }
+
+.rec-section.caa       { border-color: #9FE1CB; }
+.rec-section.caa       .rec-section-header { background: var(--teal-light); }
+.rec-section.caa       .rec-section-icon   { background: var(--teal); color: white; }
+
+/* ── Footer del informe ── */
+.report-footer {
+  margin-top: 1rem;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.report-footer-note {
+  font-size: 11px;
+  color: var(--color-text-secondary);
+  text-align: center;
+  line-height: 1.5;
+  padding: 0 1rem;
+}
+
+/* ── Indicador de informe guardado ── */
+.report-saved-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 11px;
+  padding: 3px 10px;
+  border-radius: 12px;
+  background: var(--green-light);
+  color: var(--green);
+  font-weight: 500;
+  margin-left: 8px;
+}
+/* Fix #07: un único bloque @media print consolidado */
+@media print {
+  .step-nav, .nav-buttons, .session-bar, .session-banner,
+  .print-btn, .save-history-btn,
+  #step0, #step1, #step2, #step4, #step5 { display: none !important; }
+  .section#step3 { display: block !important; }
+  .modal-overlay, .confirm-overlay { display: none !important; }
+  body { font-size: 12px; }
+}
+
+/* Fix #13: sr-only para accesibilidad */
+.sr-only {
+  position: absolute;
+  width: 1px; height: 1px;
+  padding: 0; margin: -1px;
+  overflow: hidden;
+  clip: rect(0,0,0,0);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* ══════════════════════════════════════════
+   OPCIÓN C — Historial y comparativa
+   ══════════════════════════════════════════ */
+
+.save-history-btn {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+  padding: 11px 16px;
+  margin-bottom: 1rem;
+  border-radius: var(--border-radius-md);
+  border: 1.5px solid var(--teal);
+  background: var(--teal-light);
+  color: var(--teal);
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all 0.18s;
+  justify-content: center;
+}
+.save-history-btn:hover { background: var(--teal); color: white; }
+.save-history-btn:disabled { opacity: 0.5; cursor: default; }
+
+.history-empty {
+  text-align: center;
+  padding: 2.5rem 1rem;
+  color: var(--color-text-secondary);
+  font-size: 13px;
+  line-height: 1.7;
+}
+.history-card {
+  background: var(--color-background-primary);
+  border: 0.5px solid var(--color-border-tertiary);
+  border-radius: var(--border-radius-lg);
+  padding: 14px 16px;
+  margin-bottom: 10px;
+  transition: box-shadow 0.15s;
+}
+.history-card:hover { box-shadow: 0 2px 10px rgba(0,0,0,0.07); }
+.history-card-header {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 10px;
+}
+.history-card-date { font-size: 12px; font-weight: 600; color: var(--color-text-primary); flex: 1; }
+.history-card-level { font-size: 10px; padding: 2px 8px; border-radius: 10px; font-weight: 500; background: var(--teal-light); color: var(--teal); }
+.history-card-metrics { display: grid; grid-template-columns: repeat(4,1fr); gap: 6px; margin-bottom: 10px; }
+@media (max-width:400px) { .history-card-metrics { grid-template-columns: repeat(2,1fr); } }
+.history-metric { background: var(--color-background-secondary); border-radius: var(--border-radius-md); padding: 7px; text-align: center; }
+.history-metric-num { font-size: 16px; font-weight: 600; color: var(--color-text-primary); line-height: 1.1; }
+.history-metric-lbl { font-size: 10px; color: var(--color-text-secondary); margin-top: 1px; }
+.history-area-bars { display: flex; flex-direction: column; gap: 4px; margin-bottom: 10px; }
+.history-area-row { display: flex; align-items: center; gap: 8px; font-size: 11px; color: var(--color-text-secondary); }
+.history-area-name { min-width: 80px; }
+.history-area-bar-wrap { flex: 1; height: 5px; background: var(--color-background-secondary); border-radius: 3px; overflow: hidden; }
+.history-area-bar { height: 100%; border-radius: 3px; }
+.history-area-pct { font-size: 10px; font-weight: 500; min-width: 30px; text-align: right; }
+.history-card-actions { display: flex; gap: 6px; }
+.history-action-btn {
+  flex: 1; padding: 6px 10px;
+  border-radius: var(--border-radius-md);
+  border: 0.5px solid var(--color-border-tertiary);
+  background: var(--color-background-secondary);
+  font-size: 11px; cursor: pointer;
+  color: var(--color-text-secondary);
+  transition: all 0.15s; text-align: center;
+}
+.history-action-btn:hover { background: var(--color-border-tertiary); }
+.history-action-btn.danger:hover { background: var(--coral-light); border-color: var(--coral); color: var(--coral); }
+
+.progress-table-wrap {
+  overflow-x: auto; margin-bottom: 1rem;
+  border-radius: var(--border-radius-md);
+  border: 0.5px solid var(--color-border-tertiary);
+}
+.progress-table { width: 100%; border-collapse: collapse; font-size: 11px; }
+.progress-table th {
+  background: var(--color-background-secondary);
+  padding: 7px 10px; text-align: left;
+  font-weight: 500; color: var(--color-text-secondary);
+  white-space: nowrap;
+  border-bottom: 0.5px solid var(--color-border-tertiary);
+}
+.progress-table td {
+  padding: 6px 10px;
+  border-bottom: 0.5px solid var(--color-border-tertiary);
+  vertical-align: middle;
+}
+.progress-table tr:last-child td { border-bottom: none; }
+.progress-table tr:hover td { background: var(--color-background-secondary); }
+.pt-chip {
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 22px; height: 22px; border-radius: 6px;
+  font-size: 11px; font-weight: 700;
+}
+.pt-chip.dom  { background: var(--green); color: white; }
+.pt-chip.em   { background: var(--amber); color: white; }
+.pt-chip.none { background: var(--color-background-secondary); color: var(--color-text-secondary); }
+
+</style>
+</head>
+<body>
+
+<div class="app">
+<h2 class="sr-only">Aplicación clínica de la Matriz de Comunicación para equipos de Atención Temprana</h2>
+
+<!-- ── Banner de actualización disponible ── -->
+<div id="updateBanner" style="display:none;align-items:center;gap:10px;padding:8px 1rem;background:var(--purple-light);border-bottom:0.5px solid #AEAAEE;font-size:12px;color:var(--purple)">
+  <span>🔄 Nueva versión disponible</span>
+  <button onclick="applyUpdate()" style="padding:4px 12px;border-radius:20px;border:none;background:var(--purple);color:white;font-size:11px;cursor:pointer">Actualizar ahora</button>
+  <button onclick="this.parentElement.style.display='none'" style="margin-left:auto;background:none;border:none;font-size:16px;cursor:pointer;color:var(--purple)">✕</button>
+</div>
+
+<!-- ── Indicador de modo offline ── -->
+<div id="offlineBanner" style="display:none;align-items:center;gap:8px;padding:6px 1rem;background:var(--amber-light);border-bottom:0.5px solid #E8C97A;font-size:11px;color:var(--amber)">
+  <span>📴 Sin conexión — Los datos guardados siguen disponibles. Las recomendaciones IA requieren conexión.</span>
+</div>
+
+<div class="header">
+  <h1>Matriz de Comunicación</h1>
+  <p>Herramienta clínica para Atención Temprana · Versión profesional</p>
+</div>
+
+<!-- ── Barra de gestión de sesión ── -->
+<div class="session-bar" id="sessionBar">
+  <span class="save-indicator" id="saveIndicator">
+    <span class="save-dot"></span>
+    <span id="saveLabel">Sin cambios</span>
+  </span>
+  <span class="session-bar-spacer"></span>
+  <button class="session-bar-btn" onclick="exportSession()" title="Descargar sesión como fichero JSON">⬇ Exportar</button>
+  <button class="session-bar-btn" onclick="document.getElementById('importFile').click()" title="Cargar sesión desde fichero JSON">⬆ Importar</button>
+  <button class="session-bar-btn danger" onclick="confirmNewSession()" title="Empezar evaluación nueva">＋ Nueva sesión</button>
+  <input type="file" id="importFile" accept=".json,application/json" style="display:none" onchange="importSession(this)">
+</div>
+
+<!-- ── Banner de sesión recuperada al recargar ── -->
+<div class="session-banner" id="sessionBanner">
+  <strong>📂 Sesión recuperada</strong><br>
+  <span id="sessionBannerDesc">Hay una evaluación guardada. ¿Quieres continuar donde lo dejaste?</span>
+  <div class="session-banner-actions">
+    <button class="session-banner-btn primary" onclick="resumeSession()">Continuar sesión</button>
+    <button class="session-banner-btn" onclick="discardSession()">Descartar y empezar nueva</button>
+  </div>
+</div>
+
+<div class="progress-bar-outer"><div class="progress-bar-inner" id="progressBar" style="width:20%"></div></div>
+
+<div class="step-nav" id="stepNav">
+  <div class="step-pill active" onclick="goStep(0)">1. Datos</div>
+  <div class="step-pill" onclick="goStep(1)">2. Nivel inicial</div>
+  <div class="step-pill" onclick="goStep(2)">3. Evaluación</div>
+  <div class="step-pill" onclick="goStep(3)">4. Perfil</div>
+  <div class="step-pill" onclick="goStep(4)">5. Recomendaciones IA</div>
+  <div class="step-pill" onclick="goStep(5)" id="historyPill" style="display:none">📊 Historial</div>
+</div>
+
+<!-- STEP 0: DATOS DEL NIÑO -->
+<div class="section active" id="step0">
+  <p class="section-title">Datos del niño/a y familia</p>
+  <p class="section-desc">Cumplimenta los datos básicos para personalizar la evaluación y las recomendaciones.</p>
+  <div class="child-form">
+    <div class="form-row">
+      <div class="field"><label>Nombre del niño/a</label><input type="text" id="childName" placeholder="Ej: Lucía" /></div>
+      <div class="field"><label>Edad cronológica</label><input type="text" id="childAge" placeholder="Ej: 2 años 4 meses" /></div>
+    </div>
+    <div class="form-row">
+      <div class="field"><label>Diagnóstico / motivo de consulta</label><input type="text" id="childDx" placeholder="Ej: TEA, Síndrome de Down, retraso del lenguaje..." /></div>
+      <div class="field"><label>Fecha de evaluación</label><input type="date" id="evalDate" /></div>
+    </div>
+    <div class="form-row">
+      <div class="field"><label>Profesional evaluador/a</label><input type="text" id="evaluator" placeholder="Nombre y especialidad" /></div>
+      <div class="field"><label>Informante principal</label><input type="text" id="informant" placeholder="Ej: Madre, padre, tutor..." /></div>
+    </div>
+    <div class="form-row single">
+      <div class="field"><label>Observaciones iniciales (opcional)</label><textarea id="observations" placeholder="Entorno familiar, preocupaciones principales, contextos habituales del niño/a..."></textarea></div>
+    </div>
+  </div>
+  <div class="info-card">
+    <strong>🏡 Enfoque centrado en familia:</strong> Esta herramienta integra las prioridades y rutinas familiares en las recomendaciones. Las familias son los agentes de cambio más importantes.
+  </div>
+</div>
+
+<!-- STEP 1: NIVEL INICIAL -->
+<div class="section" id="step1">
+  <p class="section-title">Selección del nivel de inicio</p>
+  <p class="section-desc">Elige la afirmación que mejor describe las habilidades comunicativas actuales del niño/a. Esto determinará el punto de partida de la evaluación.</p>
+
+  <div class="selector-card" onclick="selectLevel('A')" id="cardA">
+    <div class="card-header"><span class="card-letter">A</span><span class="card-title">Comunicación preintencional (nivel I-II)</span></div>
+    <div class="card-body">No parece tener control real sobre su cuerpo de forma intencional. Se queja, lloriquea o sonríe según su estado. No dirige comportamientos hacia el adulto de forma deliberada.</div>
+  </div>
+  <div class="selector-card" onclick="selectLevel('B')" id="cardB">
+    <div class="card-header"><span class="card-letter b">B</span><span class="card-title">Comportamiento intencional sin comunicación (nivel II-III)</span></div>
+    <div class="card-body">Tiene control sobre sus comportamientos, pero los usa para conseguir las cosas por sí mismo, no para comunicárselo al adulto. Sabe lo que quiere y actúa para obtenerlo directamente.</div>
+  </div>
+  <div class="selector-card" onclick="selectLevel('C')" id="cardC">
+    <div class="card-header"><span class="card-letter c">C</span><span class="card-title">Comunicación intencional (nivel III-VII)</span></div>
+    <div class="card-body">Muestra claramente al adulto lo que quiere mediante gestos, miradas, vocalizaciones, signos, imágenes o habla. Utiliza la comunicación para influir en otras personas.</div>
+  </div>
+</div>
+
+<!-- STEP 2: EVALUACIÓN -->
+<div class="section" id="step2">
+  <p class="section-title" id="evalTitle">Evaluación de habilidades comunicativas</p>
+  <p class="section-desc" id="evalDesc">Para cada función comunicativa, indica si el niño/a la realiza y en qué nivel de desarrollo se encuentra.</p>
+  <div id="questionsContainer"></div>
+</div>
+
+<!-- STEP 3: PERFIL -->
+<div class="section" id="step3">
+  <p class="section-title">Perfil de comunicación</p>
+  <p class="section-desc">Resumen visual completo de las habilidades evaluadas, por área funcional y por función comunicativa.</p>
+
+  <button class="print-btn" onclick="window.print()">🖨 Imprimir / guardar como PDF</button>
+  <button class="save-history-btn" id="saveHistoryBtn" onclick="saveToHistory()">
+    📊 Guardar esta evaluación en el historial de progreso
+  </button>
+
+  <!-- Métricas globales: 4 tarjetas -->
+  <div class="metric-row" id="metricRow"></div>
+
+  <!-- Resumen por nivel A / B / C -->
+  <div class="level-summary-grid" id="levelSummaryGrid"></div>
+
+  <!-- Radar chart responsivo -->
+  <div class="chart-container">
+    <p class="chart-title">Perfil por áreas funcionales</p>
+    <div class="radar-wrap">
+      <canvas id="radarChart"></canvas>
+    </div>
+    <div class="radar-legend" id="radarLegend"></div>
+  </div>
+
+  <!-- Barras por área -->
+  <div id="profileBars"></div>
+
+  <!-- Desglose por función comunicativa -->
+  <div id="profileFunctions"></div>
+
+  <!-- Panel de notas de rutinas (solo si hay notas) -->
+  <div id="notesPanel"></div>
+</div>
+
+<!-- STEP 4: RECOMENDACIONES IA -->
+<div class="section" id="step4">
+  <p class="section-title">Informe de recomendaciones <span class="report-saved-badge" id="reportSavedBadge" style="display:none">✓ Guardado</span></p>
+  <p class="section-desc">Recomendaciones clínicas personalizadas generadas por IA, basadas en el perfil evaluado, el modelo centrado en familia y el enfoque de lenguaje natural asistido.</p>
+  <div id="aiContent">
+    <div class="info-card">Completa la evaluación en el Paso 3 y pulsa el botón para generar el informe personalizado.</div>
+    <button class="btn ai-btn" onclick="generateRecommendations()" id="genBtn">✨ Generar informe con IA</button>
+  </div>
+</div>
+
+<!-- STEP 5: HISTORIAL Y COMPARATIVA -->
+<div class="section" id="step5">
+  <p class="section-title">Historial de progreso</p>
+  <p class="section-desc">Comparativa de evaluaciones anteriores del mismo niño/a. Cada entrada es una foto del perfil en un momento concreto.</p>
+
+  <!-- Gráfico de evolución temporal -->
+  <div id="evolutionChart"></div>
+
+  <!-- Tabla de progreso por función -->
+  <div id="progressTable"></div>
+
+  <!-- Tarjetas de historial -->
+  <p class="func-section-title">Evaluaciones guardadas</p>
+  <div id="historyCards"></div>
+</div>
+
+<div class="nav-buttons">
+  <button class="btn" onclick="prevStep()" id="prevBtn" style="display:none">← Anterior</button>
+  <div style="flex:1"></div>
+  <button class="btn primary" onclick="nextStep()" id="nextBtn">Siguiente →</button>
+</div>
+</div>
+
+<!-- ══════════════════════════════════════════════
+     PASO 2 — Modal de Rutinas Naturales
+     Se abre al pulsar el lápiz ✏ de cualquier casilla
+     ══════════════════════════════════════════════ -->
+<div class="modal-overlay" id="noteModal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+  <!-- click fuera del sheet cierra el modal -->
+  <div style="position:absolute;inset:0" onclick="closeNoteModal()"></div>
+
+  <div class="modal-sheet" role="document">
+    <div class="modal-handle"></div>
+
+    <div class="modal-header">
+      <div class="modal-title" id="modalTitle">Anotar rutina cotidiana</div>
+      <div class="modal-subtitle">
+        <span id="modalBehaviorName">—</span>
+        <span class="modal-state-badge ninguno" id="modalStateBadge">Sin marcar</span>
+      </div>
+    </div>
+
+    <div class="modal-body">
+      <!-- Rutina principal -->
+      <div class="modal-field">
+        <label for="modalRoutineSelect">📅 Rutina principal</label>
+        <select id="modalRoutineSelect">
+          <option value="">— Selecciona una rutina —</option>
+          <option value="Alimentación / Comidas">🍽️ Alimentación / Comidas</option>
+          <option value="Higiene / Baño">🛁 Higiene / Baño</option>
+          <option value="Momento del Juego">🧸 Momento del Juego</option>
+          <option value="Vestido">👕 Vestido</option>
+          <option value="Salidas / Paseos">🌳 Salidas / Paseos</option>
+          <option value="Rutina de Dormir">🌙 Rutina de Dormir</option>
+          <option value="Otros">📌 Otros</option>
+        </select>
+      </div>
+
+      <!-- Nota cualitativa -->
+      <div class="modal-field">
+        <label for="modalNoteText">📝 Nota cualitativa</label>
+        <textarea
+          id="modalNoteText"
+          placeholder="Escribe aquí cómo se comunica el niño/a en esta rutina, quién estaba presente y qué apoyos necesitó..."></textarea>
+      </div>
+
+      <!-- Info de ayuda -->
+      <div style="background:var(--blue-light);border-radius:var(--border-radius-md);padding:10px 12px;font-size:11px;color:var(--blue);line-height:1.55">
+        💡 <strong>Tip ECF:</strong> Cuantos más detalles del contexto natural añadas, más precisas serán las recomendaciones de la IA para la familia.
+      </div>
+    </div>
+
+    <div class="modal-footer">
+      <button class="btn" onclick="closeNoteModal()">Cancelar</button>
+      <button class="btn primary" onclick="saveNote()">Guardar cambios</button>
+    </div>
+  </div>
+</div>
+
+<!-- ══ Modal de confirmación: Nueva sesión ══ -->
+<div class="confirm-overlay" id="confirmOverlay">
+  <div style="position:absolute;inset:0" onclick="closeConfirm()"></div>
+  <div class="confirm-card">
+    <div class="confirm-title">⚠️ ¿Empezar sesión nueva?</div>
+    <div class="confirm-body">Se perderán todos los datos de la evaluación actual. Esta acción no se puede deshacer.<br><br>Si quieres conservarlos, pulsa <strong>Cancelar</strong> y usa <strong>⬇ Exportar</strong> primero.</div>
+    <div class="confirm-actions">
+      <button class="btn" onclick="closeConfirm()">Cancelar</button>
+      <button class="btn primary" style="background:var(--coral);border-color:var(--coral)" onclick="executeNewSession()">Borrar y empezar nueva</button>
+    </div>
+  </div>
+</div>
+
+<script>
+let currentStep = 0;
+let selectedLevel = null;
+let scores = {};
+let childData = {};
+// ── PASO 2: almacén de rutinas y notas cualitativas ──
+// Estructura: notes[cellKey] = { routine: string, text: string }
+// cellKey = qid + '_' + behaviorIndex  (mismo ID que scores)
+let notes = {};
+// Variable temporal para saber qué casilla está abierta en el modal
+let _activeNoteKey = null;
+
+const steps    = ['step0','step1','step2','step3','step4','step5'];
+const progress = [17, 33, 50, 67, 83, 100];
+
+const questionsA = [
+  { id:'A1', title:'Expresa incomodidad', desc:'¿Puede notar cuándo el niño/a no está cómodo (calor, mojado, hambre, miedo)?', badge:'nivel1', behaviors:['Cambia de postura','Llora / gruñe','Hace muecas','Mueve extremidades','Aparta la cabeza'] },
+  { id:'A2', title:'Expresa comodidad', desc:'¿Puede notar cuándo el niño/a está contento y cómodo?', badge:'nivel1', behaviors:['Se relaja / endurece','Arrullos / chillidos','Sonrisa','Agita brazos / pies','Asiente con cabeza'] },
+  { id:'A3', title:'Expresa interés en personas', desc:'¿Muestra interés cuando hay otras personas cerca?', badge:'nivel1', behaviors:['Cambia postura','Arrullo / agitación','Sonrisa','Mueve extremidades'] },
+];
+
+const questionsB = [
+  ...questionsA,
+  { id:'B1', title:'Protesta', desc:'¿Puede notar que el niño/a no quiere algo concreto?', badge:'nivel2', behaviors:['Aparta la cabeza','Lloriquea / grita','Frunce el ceño','Agita brazos','Patea','Se aleja'] },
+  { id:'B2', title:'Continúa una acción', desc:'¿Muestra que quiere seguir con una actividad que se ha parado?', badge:'nivel2', behaviors:['Se acerca / asiente','Arrullos / chillidos','Sonrisa','Agita brazos','Patea','Mira a la persona'] },
+  { id:'B3', title:'Obtiene más de algo', desc:'¿Muestra que quiere más de algo específico?', badge:'nivel2', behaviors:['Se acerca al objeto','Arrullos / alboroto','Sonrisa','Asiente','Agita brazos','Mira el objeto'] },
+  { id:'B4', title:'Llama la atención', desc:'¿Hace cosas que atraen tu atención aunque no sea intencional?', badge:'nivel2', behaviors:['Se acerca a ti','Arrullos / chillidos','Sonrisa','Agita brazos','Patea','Mira a personas'] },
+];
+
+const questionsC = [
+  ...questionsB,
+  { id:'C1', title:'Rechaza / niega algo', desc:'¿Muestra de forma intencional que no quiere algo?', badge:'nivel3', behaviors:['Movimientos corporales (III)','Gestos convencionales (IV)','Símbolos concretos (V)','Símbolos abstractos (VI)','Lenguaje combinado (VII)'] },
+  { id:'C2', title:'Pide más de una acción', desc:'¿Muestra intencionalmente que quiere más de una acción?', badge:'nivel3', behaviors:['Movimientos / sonidos (III)','Gestos y señales (IV)','Símbolos concretos (V)','Palabras / signos (VI)','Combinaciones (VII)'] },
+  { id:'C3', title:'Pide acción nueva', desc:'¿Pide de forma intencional una nueva acción?', badge:'nivel3', behaviors:['Movimientos (III)','Gestos convencionales (IV)','Dramatiza / señala (V)','Palabras / signos (VI)','Combinaciones (VII)'] },
+  { id:'C4', title:'Pide más de un objeto', desc:'¿Pide más de algo que ya tenía?', badge:'nivel3', behaviors:['Se abalanza / mira (III)','Señala / alterna mirada (IV)','Foto / símbolo (V)','Palabras / signos (VI)','Combinaciones (VII)'] },
+  { id:'C5', title:'Elige', desc:'¿Elige intencionalmente entre dos o más opciones?', badge:'nivel3', behaviors:['Se abalanza / mira (III)','Señala / alterna (IV)','Foto / símbolo (V)','Palabras / signos (VI)','Combinaciones (VII)'] },
+  { id:'C6', title:'Pide objeto nuevo', desc:'¿Pide algo que no se le ha ofrecido pero está a su alcance sensorial?', badge:'nivel3', behaviors:['Movimientos / mira (III)','Señala / alterna (IV)','Foto / símbolo (V)','Palabras / signos (VI)','Combinaciones (VII)'] },
+  { id:'C7', title:'Pide objetos ausentes', desc:'¿Pide cosas que no están en el entorno inmediato?', badge:'nivel3', behaviors:['Foto / dramatiza (V)','Palabras / signos (VI)','Combinaciones (VII)'] },
+  { id:'C8', title:'Pide atención', desc:'¿Intenta de forma intencional atraer tu atención?', badge:'nivel3', behaviors:['Sonidos / mirada (III)','Señala / hace señas (IV)','Palabras / signos (VI)','Combinaciones (VII)'] },
+  { id:'C9', title:'Muestra afecto', desc:'¿Muestra afecto de forma intencional?', badge:'nivel3', behaviors:['Sonidos / mirada (III)','Abraza / besa (IV)','Foto / símbolo (V)','Palabras (VI)','Combinaciones (VII)'] },
+  { id:'C10', title:'Saluda a gente', desc:'¿Saluda o se despide intencionalmente?', badge:'nivel3', behaviors:['Dice adiós con mano (IV)','Señala foto (V)','Palabras / signos (VI)','Combinaciones (VII)'] },
+  { id:'C11', title:'Ofrece / comparte', desc:'¿Ofrece o comparte cosas sin esperar nada a cambio?', badge:'nivel3', behaviors:['Da o muestra algo (IV)','Palabras / signos (VI)','Combinaciones (VII)'] },
+  { id:'C12', title:'Dirige la atención', desc:'¿Dirige tu atención hacia algo de su interés?', badge:'nivel3', behaviors:['Señala / alterna (IV)','Palabras / signos (VI)','Combinaciones (VII)'] },
+  { id:'C13', title:'Fórmulas sociales', desc:'¿Usa "por favor", "gracias" u otras fórmulas de cortesía?', badge:'nivel3', behaviors:['Señala / vocaliza (IV)','Palabras / signos (VI)','Combinaciones (VII)'] },
+  { id:'C14', title:'Responde Sí/No', desc:'¿Indica "sí", "no" o "no sé" para responder a preguntas?', badge:'nivel3', behaviors:['Asiente / niega (IV)','Foto / símbolo (V)','Palabras / signos (VI)','Combinaciones (VII)'] },
+  { id:'C15', title:'Hace preguntas', desc:'¿Formula preguntas esperando respuesta?', badge:'nivel3', behaviors:['Encoge hombros / mira (IV)','Palabras / signos (VI)','Combinaciones (VII)'] },
+  { id:'C16', title:'Nombra cosas o personas', desc:'¿Nombra objetos, personas o acciones espontáneamente?', badge:'nivel3', behaviors:['Foto / dramatiza (V)','Palabras / signos (VI)','Combinaciones (VII)'] },
+  { id:'C17', title:'Hace comentarios', desc:'¿Da información espontánea sobre las cosas?', badge:'nivel3', behaviors:['Foto / dramatiza (V)','Palabras / signos (VI)','Combinaciones (VII)'] },
+];
+
+function getQuestions() {
+  if (selectedLevel === 'A') return questionsA;
+  if (selectedLevel === 'B') return questionsB;
+  return questionsC;
+}
+
+function selectLevel(l) {
+  selectedLevel = l;
+  document.querySelectorAll('.selector-card').forEach(c => c.classList.remove('selected'));
+  const card = document.getElementById('card' + l);
+  if (card) card.classList.add('selected');
+
+  // Snippet: limpiar puntuaciones y notas al cambiar de nivel
+  // (evita que datos de una sesión anterior contaminen la nueva)
+  scores = {};
+  notes  = {};
+}
+
+function renderQuestions() {
+  const qs = getQuestions();
+  const container = document.getElementById('questionsContainer');
+  container.innerHTML = '';
+  qs.forEach(q => {
+    const existing = scores[q.id] || {};
+    const badgeClass = q.badge || 'nivel1';
+
+    const legendHTML = `<div class="behaviors-legend" aria-hidden="true">
+      <span>Toca para ciclar:</span>
+      <span class="behaviors-legend-item"><span class="legend-dot empty"></span>Sin marcar</span>
+      <span class="behaviors-legend-item"><span class="legend-dot em"></span>/ Emergente</span>
+      <span class="behaviors-legend-item"><span class="legend-dot dom"></span>X Dominado</span>
+      <span class="behaviors-legend-item" style="margin-left:auto;color:var(--teal)">✏ = añadir nota</span>
+    </div>`;
+
+    let html = `<div class="question-block">
+      <div class="q-header">
+        <span class="q-badge ${badgeClass}">${q.id}</span>
+        <span class="q-title">${q.title}</span>
+      </div>
+      <p class="q-desc">${q.desc}</p>
+      ${legendHTML}
+      <div class="behaviors-grid">`;
+
+    q.behaviors.forEach((b, i) => {
+      const key = q.id + '_' + i;
+      const state    = existing[key] || 'ninguno';
+      const stateClass = state === 'ninguno' ? '' : state;
+      const iconLabel  = state === 'emergente' ? '/' : state === 'dominado' ? 'X' : '';
+      const ariaDesc   = state === 'ninguno' ? 'sin marcar' : state;
+
+      // Note data for this cell
+      const noteData   = notes[key] || {};
+      const hasNote    = !!(noteData.routine || noteData.text);
+      const hasNoteClass = hasNote ? ' has-note' : '';
+      // Short preview text shown inside the cell
+      const previewText = noteData.routine
+        ? noteData.routine.replace(/^[^ ]+ /,'')   // strip emoji prefix
+        : (noteData.text ? noteData.text.slice(0,22)+'…' : '');
+
+      html += `<div
+        id="cell_${key}"
+        class="behavior-item${stateClass ? ' '+stateClass : ''}${hasNoteClass}"
+        role="button"
+        tabindex="0"
+        aria-label="${b}: ${ariaDesc}. Pulsa para cambiar estado."
+        data-qid="${q.id}"
+        data-key="${key}"
+        onclick="cycleBehavior('${q.id}','${key}',this,event)"
+        onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();cycleBehavior('${q.id}','${key}',this,event)}"
+        title="Click: ciclar estado | Lápiz ✏: añadir nota de rutina">
+        <span class="b-icon" aria-hidden="true">${iconLabel}</span>
+        <span style="flex:1;min-width:0">${b}</span>
+        ${hasNote ? `<span class="note-preview" id="preview_${key}" aria-hidden="true">${previewText}</span>` : `<span class="note-preview" id="preview_${key}"></span>`}
+        <span class="note-dot" aria-hidden="true"></span>
+        <button
+          class="edit-note-btn"
+          aria-label="Añadir nota de rutina para: ${b}"
+          title="Añadir / editar nota de rutina"
+          onclick="event.stopPropagation(); openNoteModal('${q.id}','${key}','${b.replace(/'/g,"\\'")}')">✏</button>
+      </div>`;
+    });
+    html += `</div></div>`;
+    container.innerHTML += html;
+  });
+}
+
+function cycleBehavior(qid, key, el, evt) {
+  /* fix #22: recibir el evento como parámetro en lugar de window.event (deprecado en Firefox/Safari) */
+  if (evt && evt.target && evt.target.closest && evt.target.closest('.edit-note-btn')) return;
+
+  // ── Data layer ──
+  if (!scores[qid]) scores[qid] = {};
+  const states  = ['ninguno', 'emergente', 'dominado'];
+  const current = scores[qid][key] || 'ninguno';
+  const next    = states[(states.indexOf(current) + 1) % states.length];
+  scores[qid][key] = next;
+  _scheduleSave(); // autoguardar al cambiar estado de casilla
+
+  // ── Visual layer — preserve has-note ──
+  const hasNote = el.classList.contains('has-note');
+  el.className  = 'behavior-item'
+    + (next !== 'ninguno' ? ' ' + next : '')
+    + (hasNote ? ' has-note' : '');
+
+  el.querySelector('.b-icon').textContent =
+    next === 'emergente' ? '/' : next === 'dominado' ? 'X' : '';
+
+  // ── Accessibility layer ──
+  el.dataset.state = next;
+  const behaviorName = el.querySelector('span[style]')?.textContent
+                    || el.querySelectorAll('span')[1]?.textContent
+                    || '';
+  const stateLabel = next === 'ninguno' ? 'sin marcar' : next;
+  el.setAttribute('aria-label', `${behaviorName}: ${stateLabel}. Pulsa para cambiar estado.`);
+}
+
+// ═══════════════════════════════════════════════════════
+//  PASO 2 — Modal de Rutinas Naturales
+// ═══════════════════════════════════════════════════════
+
+/**
+ * Abre el modal para la casilla identificada por (qid, key, behaviorLabel).
+ * Lee el estado actual desde scores[] y la nota guardada desde notes[].
+ */
+function openNoteModal(qid, key, behaviorLabel, event) {
+  // Snippet: detener propagación si se pasa el evento
+  if (event) event.stopPropagation();
+
+  _activeNoteKey = key;
+
+  // -- Cabecera del modal --
+  document.getElementById('modalTitle').textContent = 'Rutina natural · ' + qid;
+  document.getElementById('modalBehaviorName').textContent = behaviorLabel;
+
+  // -- Badge de estado (snippet: reset className explícito antes de añadir clase) --
+  const state = (scores[qid] && scores[qid][key]) || 'ninguno';
+  const badge = document.getElementById('modalStateBadge');
+  badge.className = 'modal-state-badge';   // reset limpio
+  if (state === 'emergente') {
+    badge.classList.add('emergente');
+    badge.textContent = '/ Emergente';
+  } else if (state === 'dominado') {
+    badge.classList.add('dominado');
+    badge.textContent = 'X Dominado';
+  } else {
+    badge.classList.add('ninguno');
+    badge.textContent = 'Sin marcar';
+  }
+
+  // -- Pre-rellenar campos con datos guardados --
+  const saved = notes[key] || {};
+  document.getElementById('modalRoutineSelect').value = saved.routine || '';
+  document.getElementById('modalNoteText').value      = saved.text    || '';
+
+  // -- Abrir con animación --
+  document.getElementById('noteModal').classList.add('open');
+  setTimeout(() => document.getElementById('modalNoteText').focus(), 280);
+}
+
+/**
+ * Guarda la rutina y la nota en notes[key].
+ * Actualiza el indicador visual (has-note / note-dot / note-preview) en la casilla.
+ * NO modifica scores[] en absoluto.
+ */
+function saveNote() {
+  if (!_activeNoteKey) return;
+
+  const routine = document.getElementById('modalRoutineSelect').value;
+  const text    = document.getElementById('modalNoteText').value.trim();
+
+  // Lookup por id (snippet) con fallback a data-key (v3)
+  const cell    = document.getElementById('cell_' + _activeNoteKey)
+               || document.querySelector(`.behavior-item[data-key="${_activeNoteKey}"]`);
+  const preview = document.getElementById('preview_' + _activeNoteKey)
+               || (cell && cell.querySelector('.note-preview'));
+
+  if (routine || text) {
+    notes[_activeNoteKey] = { routine, text };
+    if (cell)    cell.classList.add('has-note');
+    if (preview) {
+      preview.textContent = routine ? `📌 ${routine}` : '📝 Nota guardada';
+    }
+  } else {
+    delete notes[_activeNoteKey];
+    if (cell)    cell.classList.remove('has-note');
+    if (preview) preview.textContent = '';
+  }
+  _scheduleSave(); // autoguardar al guardar nota
+  closeNoteModal();
+}
+
+/**
+ * Cierra el modal sin guardar.
+ */
+function closeNoteModal() {
+  document.getElementById('noteModal').classList.remove('open');
+  _activeNoteKey = null;
+}
+
+// Cerrar modal con tecla Escape
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape' && document.getElementById('noteModal').classList.contains('open')) {
+    closeNoteModal();
+  }
+});
+
+/**
+ * Fix: sendPrompt — abre claude.ai con el mensaje pre-rellenado.
+ * Usado en el botón "Consultar más con IA" del informe de recomendaciones.
+ */
+function sendPrompt(text) {
+  window.open('https://claude.ai/new?q=' + encodeURIComponent(text), '_blank', 'noopener');
+}
+
+
+/* fix #21: mapa qid→área definido una sola vez a nivel de módulo */
+const AREA_MAP = {
+  'A1':'Social','A2':'Social','A3':'Social',
+  'B1':'Rechazar','B2':'Obtener','B3':'Obtener','B4':'Social',
+  'C1':'Rechazar','C2':'Obtener','C3':'Obtener','C4':'Obtener','C5':'Obtener','C6':'Obtener','C7':'Obtener',
+  'C8':'Social','C9':'Social','C10':'Social','C11':'Social','C12':'Social','C13':'Social','C14':'Social',
+  'C15':'Información','C16':'Información','C17':'Información'
+};
+
+function computeProfile() {
+  const qs = getQuestions();
+  let totalDom = 0, totalEm = 0, totalBehaviors = 0;
+  const areaScores = { 'Rechazar':0,'Obtener':0,'Social':0,'Información':0 };
+  const areaMax    = { 'Rechazar':0,'Obtener':0,'Social':0,'Información':0 };
+  qs.forEach(q => {
+    const qscores = scores[q.id] || {};
+    let qDom = 0, qEm = 0;
+    q.behaviors.forEach((b, i) => {
+      const key = q.id + '_' + i;
+      const st = qscores[key] || 'ninguno';
+      if (st==='dominado') { qDom++; totalDom++; }
+      if (st==='emergente') { qEm++; totalEm++; }
+      totalBehaviors++;
+    });
+    const area = AREA_MAP[q.id] || 'Social';
+    areaScores[area] += qDom + qEm * 0.5;
+    areaMax[area] += q.behaviors.length;
+  });
+  return { totalDom, totalEm, totalBehaviors, areaScores, areaMax, qs };
+}
+
+function renderProfile() {
+  const { totalDom, totalEm, totalBehaviors, areaScores, areaMax, qs } = computeProfile();
+  const pct = Math.round((totalDom + totalEm * 0.5) / Math.max(totalBehaviors, 1) * 100);
+  const notesCount = Object.keys(notes).length;
+
+  // ── 1. Métricas globales (4 tarjetas) ──
+  document.getElementById('metricRow').innerHTML = `
+    <div class="metric-card">
+      <div class="metric-num" style="color:var(--green)">${totalDom}</div>
+      <div class="metric-lbl">Conductas<br>dominadas</div>
+    </div>
+    <div class="metric-card">
+      <div class="metric-num" style="color:var(--amber)">${totalEm}</div>
+      <div class="metric-lbl">Conductas<br>emergentes</div>
+    </div>
+    <div class="metric-card">
+      <div class="metric-num" style="color:var(--teal)">${pct}%</div>
+      <div class="metric-lbl">Perfil<br>global</div>
+    </div>
+    <div class="metric-card">
+      <div class="metric-num" style="color:var(--blue)">${notesCount}</div>
+      <div class="metric-lbl">Notas de<br>rutinas</div>
+    </div>`;
+
+  // ── 2. Resumen por nivel A / B / C ──
+  const levelGroups = { A: [], B: [], C: [] };
+  qs.forEach(q => {
+    const prefix = q.id[0];
+    if (levelGroups[prefix]) levelGroups[prefix].push(q);
+  });
+  const levelLabels = { A:'Preintencional', B:'Intencional', C:'Comunicación' };
+  document.getElementById('levelSummaryGrid').innerHTML = ['A','B','C'].map(lv => {
+    const group = levelGroups[lv];
+    if (!group.length) return '';
+    let dom = 0, em = 0, total = 0;
+    group.forEach(q => {
+      const s = scores[q.id] || {};
+      q.behaviors.forEach((_, i) => {
+        const st = s[q.id + '_' + i] || 'ninguno';
+        if (st === 'dominado') dom++;
+        if (st === 'emergente') em++;
+        total++;
+      });
+    });
+    const lvPct = total > 0 ? Math.round((dom + em * 0.5) / total * 100) : 0;
+    return `<div class="level-summary-card lv-${lv.toLowerCase()}">
+      <div class="level-summary-letter">${lv}</div>
+      <div class="level-summary-pct">${lvPct}%</div>
+      <div class="level-summary-lbl">${levelLabels[lv]}</div>
+    </div>`;
+  }).join('');
+
+  // ── 3. Radar chart responsivo ──
+  const areas  = Object.keys(areaScores);
+  const vals   = areas.map(a => areaMax[a] > 0 ? Math.round(areaScores[a] / areaMax[a] * 100) : 0);
+  const areaColors = { 'Rechazar':'#D85A30', 'Obtener':'#1D9E75', 'Social':'#534AB7', 'Información':'#185FA5' };
+  const areaColorsArr = areas.map(a => areaColors[a] || '#888');
+
+  const canvas = document.getElementById('radarChart');
+  /* fix #17: con responsive:true Chart.js gestiona el tamaño del canvas
+     automáticamente — no fijar width/height manualmente */
+
+  if (window._radarChart) window._radarChart.destroy();
+  window._radarChart = new Chart(canvas.getContext('2d'), {
+    type: 'radar',
+    data: {
+      labels: areas,
+      datasets: [{
+        data: vals,
+        backgroundColor: 'rgba(29,158,117,0.12)',
+        borderColor: '#1D9E75',          /* fix #15: valor literal, no var(--teal) */
+        pointBackgroundColor: areaColorsArr,
+        pointBorderColor: '#fff',
+        pointBorderWidth: 2,
+        pointRadius: 5,
+        borderWidth: 2
+      }]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: true,
+      plugins: {
+        legend: { display: false },
+        tooltip: {
+          callbacks: {
+            label: ctx => ` ${ctx.label}: ${ctx.raw}%`
+          }
+        }
+      },
+      scales: {
+        r: {
+          min: 0, max: 100,
+          ticks: {
+            stepSize: 25,
+            font: { size: 9 },
+            color: '#6B6B78',            /* fix #16: literal, no var(--color-text-secondary) */
+            backdropColor: 'transparent'
+          },
+          pointLabels: {
+            font: { size: 11 },
+            color: '#1A1A1E'             /* fix #16: literal, no var(--color-text-primary) */
+          },
+          grid:       { color: '#E0E0E5' }, /* fix #16 */
+          angleLines: { color: '#E0E0E5' }  /* fix #16 */
+        }
+      }
+    }
+  });
+
+  // Legend under radar
+  document.getElementById('radarLegend').innerHTML = areas.map((a, i) => `
+    <div class="radar-legend-item">
+      <span class="radar-legend-dot" style="background:${areaColorsArr[i]}"></span>
+      <span>${a}: <strong>${vals[i]}%</strong></span>
+    </div>`).join('');
+
+  // ── 4. Barras por área ──
+  document.getElementById('profileBars').innerHTML =
+    `<p class="func-section-title">Por área funcional</p>
+     <div class="profile-grid">` +
+    areas.map((a, i) => `
+      <div class="nivel-row">
+        <span class="nivel-label">${a}</span>
+        <div class="nivel-bar-wrap">
+          <div class="nivel-bar" style="width:${vals[i]}%;background:${areaColorsArr[i]}"></div>
+        </div>
+        <span class="nivel-score" style="color:${areaColorsArr[i]}">${vals[i]}%</span>
+      </div>`).join('') +
+    `</div>`;
+
+  // ── 5. Desglose por función comunicativa ──
+  const areaOrder = { 'Rechazar':0, 'Obtener':1, 'Social':2, 'Información':3 };
+  /* fix #21: usar AREA_MAP global en lugar de areaMap2 local duplicado */
+  const byArea = { 'Rechazar':[], 'Obtener':[], 'Social':[], 'Información':[] };
+  qs.forEach(q => byArea[AREA_MAP[q.id] || 'Social'].push(q));
+
+  let funcHTML = `<p class="func-section-title">Por función comunicativa</p>`;
+  Object.entries(byArea)
+    .sort(([a],[b]) => areaOrder[a] - areaOrder[b])
+    .forEach(([area, qlist]) => {
+      if (!qlist.length) return;
+      funcHTML += `<p style="font-size:11px;font-weight:500;color:${areaColors[area]};margin:8px 0 4px;">${area}</p>`;
+      funcHTML += `<div class="func-grid">`;
+      qlist.forEach(q => {
+        const s = scores[q.id] || {};
+        let dom = 0, em = 0;
+        q.behaviors.forEach((_, i) => {
+          const st = s[q.id + '_' + i] || 'ninguno';
+          if (st === 'dominado') dom++;
+          if (st === 'emergente') em++;
+        });
+        const total = q.behaviors.length;
+        let rowClass = 'empty', badgeClass = 'none', badgeChar = '·';
+        if (dom > 0)      { rowClass = 'has-dominado'; badgeClass = 'dom'; badgeChar = 'X'; }
+        else if (em > 0)  { rowClass = 'has-emergente'; badgeClass = 'em';  badgeChar = '/'; }
+        const hasNoteHere = Object.keys(notes).some(k => k.startsWith(q.id + '_'));
+        funcHTML += `<div class="func-row ${rowClass}">
+          <span class="func-badge ${badgeClass}">${badgeChar}</span>
+          <span class="func-name">${q.title}${hasNoteHere ? ' 📌' : ''}</span>
+          <span class="func-count">${dom}D ${em}E / ${total}</span>
+        </div>`;
+      });
+      funcHTML += `</div>`;
+    });
+  document.getElementById('profileFunctions').innerHTML = funcHTML;
+
+  // ── 6. Panel de notas de rutinas ──
+  const noteEntries = Object.entries(notes).filter(([, v]) => v.routine || v.text);
+  if (noteEntries.length > 0) {
+    // Resolve behavior label from key
+    const keyToLabel = {};
+    qs.forEach(q => q.behaviors.forEach((b, i) => { keyToLabel[q.id + '_' + i] = `${q.title} · ${b}`; }));
+    const rows = noteEntries.map(([key, v]) => {
+      const label = keyToLabel[key] || key;
+      return `<div class="note-entry">
+        <span class="note-entry-routine">${v.routine ? v.routine.replace(/^.\s*/,'') : '—'}</span>
+        <span class="note-entry-text"><strong>${label}:</strong> ${v.text || '(sin texto)'}</span>
+      </div>`;
+    }).join('');
+    document.getElementById('notesPanel').innerHTML = `
+      <div class="notes-panel">
+        <div class="notes-panel-title">📌 Notas de rutinas naturales (${noteEntries.length})</div>
+        ${rows}
+      </div>`;
+  } else {
+    document.getElementById('notesPanel').innerHTML = '';
+  }
+}
+
+function buildContext() {
+  const name = document.getElementById('childName').value || 'el niño/a';
+  const age  = document.getElementById('childAge').value  || 'sin especificar';
+  const dx   = document.getElementById('childDx').value   || 'sin especificar';
+  const obs  = document.getElementById('observations').value || '';
+  const { areaScores, areaMax, qs } = computeProfile();
+  const areas    = Object.keys(areaScores).map(a => `${a}: ${areaMax[a]>0?Math.round(areaScores[a]/areaMax[a]*100):0}%`).join(', ');
+  const level    = selectedLevel==='A'?'preintencional (nivel I-II)':selectedLevel==='B'?'intencional sin comunicación (nivel II-III)':'comunicación intencional (nivel III-VII)';
+  const dominated = qs.filter(q => { const s=scores[q.id]||{}; return Object.values(s).some(v=>v==='dominado'); }).map(q=>q.title).join(', ') || 'ninguno aún';
+  const emerging  = qs.filter(q => { const s=scores[q.id]||{}; return Object.values(s).some(v=>v==='emergente') && !Object.values(s).some(v=>v==='dominado'); }).map(q=>q.title).join(', ') || 'ninguno aún';
+
+  // Notas de rutinas resueltas a nombres reales
+  const noteEntries = Object.entries(notes).filter(([, v]) => v.routine || v.text);
+  let notesBlock = '';
+  if (noteEntries.length > 0) {
+    const keyToLabel = {};
+    qs.forEach(q => q.behaviors.forEach((b, i) => { keyToLabel[q.id+'_'+i] = `${q.title} · ${b}`; }));
+    const lines = noteEntries.map(([key, v]) =>
+      `  · ${keyToLabel[key]||key} | Rutina: ${v.routine||'—'} | Nota: ${v.text||'—'}`
+    ).join('\n');
+    notesBlock = `\nNotas de rutinas naturales:\n${lines}`;
+  }
+
+  return `Eres un especialista senior en comunicación aumentativa y alternativa (CAA), atención temprana y modelo centrado en familia (ECF) con lenguaje natural asistido (LNA).
+
+DATOS DEL NIÑO/A:
+- Nombre: ${name}
+- Edad: ${age}
+- Diagnóstico: ${dx}
+- Nivel comunicativo: ${level}
+- Funciones dominadas: ${dominated}
+- Funciones emergentes: ${emerging}
+- Perfil por áreas (% cobertura): ${areas}
+- Observaciones del evaluador: ${obs||'Ninguna'}${notesBlock}
+
+INSTRUCCIÓN: Genera un informe clínico completo en formato JSON válido. Responde ÚNICAMENTE con el JSON, sin texto antes ni después, sin bloques de código markdown.
+
+Estructura exacta requerida:
+{
+  "resumen": "2-3 frases que sinteticen el perfil comunicativo actual de ${name}",
+  "objetivos": [
+    { "titulo": "nombre breve", "justificacion": "por qué este objetivo primero", "como": "cómo trabajarlo concretamente" }
+  ],
+  "estrategias_familia": [
+    { "estrategia": "nombre", "descripcion": "descripción práctica", "ejemplo": "ejemplo concreto con ${name}" }
+  ],
+  "entornos": [
+    { "rutina": "nombre de la rutina", "objetivo_rutina": "función comunicativa a trabajar", "como": "pasos concretos" }
+  ],
+  "caa": {
+    "recomendado": true,
+    "tipo": "tipo de sistema CAA o null",
+    "nivel_simbolo": "nivel de símbolo adecuado",
+    "materiales": ["material 1", "material 2"],
+    "nota": "observación clínica"
+  },
+  "proximos_pasos": "párrafo con los próximos pasos para el equipo y la familia"
+}
+
+Máximo 2 objetivos, 3 estrategias, 3 entornos. Sé específico con el nombre ${name}. Escribe en español.`;
+}
+
+// Informe guardado en memoria de sesión para restaurarlo al volver al paso 4
+let _savedReport = null;
+
+async function generateRecommendations() {
+  if (!navigator.onLine) {
+    document.getElementById('aiContent').innerHTML = `
+      <div class="info-card" style="background:var(--amber-light);color:var(--amber)">
+        📴 Sin conexión. Conéctate a internet para generar el informe.<br>
+        <small style="opacity:0.8">Tus datos evaluados están guardados y no se perderán.</small>
+      </div>`;
+    return;
+  }
+
+  const name = document.getElementById('childName').value || 'el niño/a';
+  const btn  = document.getElementById('genBtn');
+  if (btn) btn.disabled = true;
+
+  // ── Loader progresivo con pasos animados ──
+  const loadSteps = [
+    'Analizando el perfil comunicativo…',
+    'Identificando funciones prioritarias…',
+    'Generando objetivos personalizados…',
+    'Diseñando estrategias para la familia…',
+    'Preparando recomendaciones de CAA…'
+  ];
+  let stepIdx = 0;
+  document.getElementById('aiContent').innerHTML = `
+    <div class="ai-loading-shell">
+      <div class="ai-loading-bar"><div class="ai-loading-bar-fill"></div></div>
+      <div class="ai-loading-steps" id="loadSteps">
+        ${loadSteps.map((s,i) => `
+          <div class="ai-loading-step${i===0?' active':''}" id="lstep${i}">
+            <span class="ai-step-dot"></span>${s}
+          </div>`).join('')}
+      </div>
+    </div>`;
+
+  const stepTimer = setInterval(() => {
+    const cur = document.getElementById('lstep' + stepIdx);
+    if (cur) cur.className = 'ai-loading-step done';
+    stepIdx++;
+    const next = document.getElementById('lstep' + stepIdx);
+    if (next) next.className = 'ai-loading-step active';
+    else clearInterval(stepTimer);
+  }, 1200);
+
+  try {
+    const resp = await fetch('https://api.anthropic.com/v1/messages', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        model: 'claude-sonnet-4-20250514',
+        max_tokens: 2000,
+        system: buildContext(),
+        messages: [{ role: 'user', content: 'Genera el informe clínico en JSON.' }]
+      })
+    });
+
+    clearInterval(stepTimer);
+    if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+
+    const data = await resp.json();
+    const raw  = data.content?.map(c => c.text||'').join('') || '';
+
+    // Strip posibles bloques ```json``` que algunos modelos añaden
+    const clean = raw.replace(/^```(?:json)?\s*/i,'').replace(/\s*```$/,'').trim();
+    let report;
+    try {
+      report = JSON.parse(clean);
+    } catch(e) {
+      _renderAIFallback(raw, name);
+      return;
+    }
+
+    _savedReport = report;
+    _scheduleSave();
+    renderAIResponse(report);
+
+  } catch(e) {
+    document.getElementById('aiContent').innerHTML = `
+      <div class="info-card" style="background:var(--coral-light);color:var(--coral)">
+        ${!navigator.onLine ? '📴 Sin conexión.' : '⚠️ Error al conectar con la IA.'}<br>
+        <small>${e.message||'Inténtalo de nuevo en unos segundos.'}</small>
+      </div>
+      <button class="btn ai-btn" onclick="generateRecommendations()">↺ Reintentar</button>`;
+  } finally {
+    clearInterval(stepTimer);   // fix #7: limpiar timer siempre, incluso en errores no capturados
+    if (btn) btn.disabled = false;
+  }
+}
+
+function renderAIResponse(report) {
+  const name = document.getElementById('childName').value || 'el niño/a';
+  const age  = document.getElementById('childAge').value  || '';
+  const dx   = document.getElementById('childDx').value   || '';
+  const { totalDom, totalEm } = computeProfile();
+  const date = new Date().toLocaleDateString('es-ES', { day:'2-digit', month:'long', year:'numeric' });
+
+  // ── Cabecera ──
+  let html = `
+    <div class="report-header">
+      <div class="report-header-name">${name}</div>
+      <div class="report-header-meta">
+        ${age ? `<span>🎂 ${age}</span>` : ''}
+        ${dx  ? `<span>📋 ${dx}</span>`  : ''}
+        <span>📅 ${date}</span>
+      </div>
+      <div class="report-header-chips">
+        <span class="report-chip dom">✓ ${totalDom} dominadas</span>
+        <span class="report-chip em">/ ${totalEm} emergentes</span>
+        ${report.caa?.recomendado ? '<span class="report-chip area">💬 CAA recomendado</span>' : ''}
+      </div>
+    </div>`;
+
+  // ── Resumen clínico ──
+  if (report.resumen) {
+    html += `<div class="info-card" style="border-left:3px solid var(--teal);padding-left:14px;font-style:italic;color:var(--color-text-primary);line-height:1.6">${report.resumen}</div>`;
+  }
+
+  // ── Secciones acordeón ──
+  const sections = [
+    {
+      key: 'objetivos', type: 'objetivo', icon: '🎯',
+      title: 'Objetivos prioritarios',
+      render: items => items.map(o => `
+        <div style="padding:8px 0;border-bottom:0.5px solid var(--color-border-tertiary)">
+          <div style="font-weight:600;color:var(--color-text-primary);font-size:13px;margin-bottom:4px">${o.titulo}</div>
+          <div style="font-size:12px;margin-bottom:3px;color:var(--color-text-secondary)">${o.justificacion}</div>
+          <div style="font-size:12px;color:var(--teal)">→ ${o.como}</div>
+        </div>`).join('')
+    },
+    {
+      key: 'estrategias_familia', type: 'familia', icon: '🏡',
+      title: 'Estrategias para la familia',
+      render: items => items.map(e => `
+        <div style="padding:8px 0;border-bottom:0.5px solid var(--color-border-tertiary)">
+          <div style="font-weight:600;color:var(--color-text-primary);font-size:13px;margin-bottom:4px">${e.estrategia}</div>
+          <div style="font-size:12px;margin-bottom:3px;color:var(--color-text-secondary)">${e.descripcion}</div>
+          ${e.ejemplo ? `<div style="font-size:11px;color:var(--blue);background:var(--blue-light);padding:5px 8px;border-radius:6px;margin-top:4px">💡 ${e.ejemplo}</div>` : ''}
+        </div>`).join('')
+    },
+    {
+      key: 'entornos', type: 'entorno', icon: '🌿',
+      title: 'Entornos y rutinas naturales',
+      render: items => items.map(e => `
+        <div style="padding:8px 0;border-bottom:0.5px solid var(--color-border-tertiary)">
+          <div style="font-weight:600;color:var(--color-text-primary);font-size:13px;margin-bottom:4px">📍 ${e.rutina}</div>
+          <div style="font-size:12px;color:var(--green);margin-bottom:3px">Objetivo: ${e.objetivo_rutina}</div>
+          <div style="font-size:12px;color:var(--color-text-secondary)">${e.como}</div>
+        </div>`).join('')
+    }
+  ];
+
+  sections.forEach(s => {
+    const items = report[s.key];
+    if (!items?.length) return;
+    html += `
+      <div class="rec-section ${s.type}" id="sec_${s.key}">
+        <div class="rec-section-header" onclick="toggleSection('sec_${s.key}')">
+          <div class="rec-section-icon">${s.icon}</div>
+          <div class="rec-section-title">${s.title}</div>
+          <span class="rec-section-chevron">▼</span>
+        </div>
+        <div class="rec-section-body">${s.render(items)}</div>
+      </div>`;
+  });
+
+  // ── CAA ──
+  if (report.caa) {
+    const c = report.caa;
+    const caaBody = c.recomendado
+      ? `${c.tipo ? `<div><strong>Sistema:</strong> ${c.tipo}</div>` : ''}
+         ${c.nivel_simbolo ? `<div style="margin-top:4px"><strong>Nivel de símbolo:</strong> ${c.nivel_simbolo}</div>` : ''}
+         ${c.materiales?.length ? `<div style="margin-top:4px"><strong>Materiales:</strong> ${c.materiales.join(', ')}</div>` : ''}
+         ${c.nota ? `<div style="margin-top:8px;font-style:italic;color:var(--color-text-secondary)">${c.nota}</div>` : ''}`
+      : `<p style="color:var(--color-text-secondary)">${c.nota||'No se requiere sistema CAA específico en este momento.'}</p>`;
+    html += `
+      <div class="rec-section caa" id="sec_caa">
+        <div class="rec-section-header" onclick="toggleSection('sec_caa')">
+          <div class="rec-section-icon">💬</div>
+          <div class="rec-section-title">Apoyos de CAA recomendados</div>
+          <span class="rec-section-chevron">▼</span>
+        </div>
+        <div class="rec-section-body" style="font-size:13px">${caaBody}</div>
+      </div>`;
+  }
+
+  // ── Próximos pasos ──
+  if (report.proximos_pasos) {
+    html += `
+      <div class="info-card" style="background:var(--purple-light);border:0.5px solid #CECBF6;margin-top:4px">
+        <div style="font-weight:600;font-size:12px;color:var(--purple);margin-bottom:6px">🗺 Próximos pasos</div>
+        <div style="font-size:12px;color:var(--color-text-secondary);line-height:1.6">${report.proximos_pasos}</div>
+      </div>`;
+  }
+
+  // ── Footer ──
+  html += `
+    <div class="report-footer">
+      <div class="report-footer-note">Informe generado con IA · Matriz de Comunicación (Rowland, 2004) · Uso clínico orientativo</div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap">
+        <button class="btn" style="flex:1" onclick="window.print()">🖨 Imprimir</button>
+        <button class="btn ai-btn" style="flex:1" onclick="generateRecommendations()">↺ Regenerar</button>
+      </div>
+      <button class="btn" onclick="sendPrompt(this.dataset.prompt)"
+        data-prompt="Soy el/la terapeuta de ${name.replace(/"/g,'&quot;')}. Quiero profundizar en estrategias de lenguaje natural asistido para aplicar en casa. Diagnóstico: ${dx.replace(/"/g,'&quot;')}">
+        💬 Consultar más con IA ↗
+      </button>
+    </div>`;
+
+  document.getElementById('aiContent').innerHTML = html;
+  const badge = document.getElementById('reportSavedBadge');
+  if (badge) badge.style.display = 'inline-flex';
+}
+
+/** Acordeón: expandir/colapsar sección */
+function toggleSection(id) {
+  const sec = document.getElementById(id);
+  if (sec) sec.classList.toggle('collapsed');
+}
+
+/** Fallback de texto plano si el JSON no se puede parsear */
+function _renderAIFallback(text, name) {
+  const lines = text.split('\n').filter(l => l.trim())
+    .map(l => `<p style="margin-bottom:8px;font-size:13px;color:var(--color-text-secondary)">${l}</p>`).join('');
+  document.getElementById('aiContent').innerHTML = `
+    <div class="report-header">
+      <div class="report-header-name">${name}</div>
+      <div class="report-header-meta">Informe en formato de texto</div>
+    </div>
+    <div class="rec-section entorno">
+      <div class="rec-section-body" style="padding-top:14px">${lines}</div>
+    </div>
+    <div style="margin-top:1rem;display:flex;gap:8px">
+      <button class="btn ai-btn" style="flex:1" onclick="generateRecommendations()">↺ Regenerar</button>
+    </div>`;
+}
+
+function goStep(n) {
+  if (n === 1 && !document.getElementById('childName').value.trim()) { alert('Por favor, introduce el nombre del niño/a antes de continuar.'); return; }
+  if (n === 2 && !selectedLevel) { alert('Por favor, selecciona el nivel de inicio.'); return; }
+  if (n === 2) renderQuestions();
+  if (n === 3) renderProfile();
+  if (n === 4 && _savedReport) renderAIResponse(_savedReport);   // restaurar informe si existe
+  if (n === 5) renderHistory();
+  document.getElementById('step'+currentStep).classList.remove('active');
+  document.getElementById('step'+n).classList.add('active');
+  const pills = document.querySelectorAll('.step-pill');
+  pills.forEach((p,i) => {
+    // Fix #06: no asignar clases a la pill de historial si está oculta
+    if (p.style.display === 'none') return;
+    p.className = 'step-pill' + (i===n?' active':i<n?' done':'');
+  });
+  document.getElementById('progressBar').style.width = progress[n]+'%';
+  document.getElementById('prevBtn').style.display = n>0?'':'none';
+  document.getElementById('nextBtn').style.display = n<5?'':'none';
+  currentStep = n;
+}
+
+function nextStep() {
+  let next = currentStep + 1;
+  // Fix #05: saltar paso 5 si no hay historial guardado
+  if (next === 5 && _loadHistory().length === 0) return;
+  if (next <= 5) goStep(next);
+}
+function prevStep() { if (currentStep > 0) goStep(currentStep-1); }
+
+// ══════════════════════════════════════════════════════════
+//  OPCIÓN B — Gestión de sesión (localStorage + JSON)
+// ══════════════════════════════════════════════════════════
+
+const SESSION_KEY = 'matriz_comm_v1_session';
+let _saveTimer = null;
+
+/** Serializa todo el estado en un objeto plano */
+function _buildSessionData() {
+  return {
+    v: 1,
+    savedAt: new Date().toISOString(),
+    childName:    document.getElementById('childName').value,
+    childAge:     document.getElementById('childAge').value,
+    childDx:      document.getElementById('childDx').value,
+    evalDate:     document.getElementById('evalDate').value,
+    evaluator:    document.getElementById('evaluator').value,
+    informant:    document.getElementById('informant').value,
+    observations: document.getElementById('observations').value,
+    selectedLevel,
+    currentStep,
+    scores,
+    notes,
+    savedReport: _savedReport   // persiste el último informe generado
+  };
+}
+
+/** Restaura el estado desde un objeto de sesión */
+function _applySessionData(data) {
+  document.getElementById('childName').value    = data.childName    || '';
+  document.getElementById('childAge').value     = data.childAge     || '';
+  document.getElementById('childDx').value      = data.childDx      || '';
+  document.getElementById('evalDate').value     = data.evalDate     || '';
+  document.getElementById('evaluator').value    = data.evaluator    || '';
+  document.getElementById('informant').value    = data.informant    || '';
+  document.getElementById('observations').value = data.observations || '';
+  selectedLevel = data.selectedLevel || null;
+  scores        = data.scores        || {};
+  notes         = data.notes         || {};
+  _savedReport  = data.savedReport   || null;   // restaurar informe guardado
+  // Restaurar selección visual de nivel
+  if (selectedLevel) {
+    document.querySelectorAll('.selector-card').forEach(c => c.classList.remove('selected'));
+    const card = document.getElementById('card' + selectedLevel);
+    if (card) card.classList.add('selected');
+  }
+}
+
+/** Guarda la sesión en localStorage con indicador visual */
+function saveSession() {
+  try {
+    const data = _buildSessionData();
+    localStorage.setItem(SESSION_KEY, JSON.stringify(data));
+    _showSaveIndicator('saved', '✓ Guardado');
+    setTimeout(() => _showSaveIndicator('idle', 'Guardado automáticamente'), 2200);
+  } catch(e) {
+    _showSaveIndicator('idle', '⚠ Sin guardar (almacenamiento lleno)');
+  }
+}
+
+/** Autoguardado con debounce de 900ms — se llama desde cycleBehavior, saveNote y oninput */
+function _scheduleSave() {
+  _showSaveIndicator('saving', 'Guardando…');
+  clearTimeout(_saveTimer);
+  _saveTimer = setTimeout(saveSession, 900);
+}
+
+function _showSaveIndicator(state, label) {
+  const el = document.getElementById('saveIndicator');
+  const lb = document.getElementById('saveLabel');
+  if (!el || !lb) return;
+  el.className = 'save-indicator' + (state === 'saving' ? ' saving' : state === 'saved' ? ' saved' : '');
+  lb.textContent = label;
+}
+
+/** Exporta la sesión como fichero JSON descargable */
+function exportSession() {
+  const data = _buildSessionData();
+  const name  = (data.childName || 'sesion').replace(/[^a-z0-9]/gi, '_').toLowerCase();
+  const date  = new Date().toISOString().slice(0,10);
+  const blob  = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+  const url   = URL.createObjectURL(blob);
+  const a     = document.createElement('a');
+  a.href      = url;
+  a.download  = `matriz_${name}_${date}.json`;
+  a.click();
+  URL.revokeObjectURL(url);
+}
+
+/** Importa una sesión desde un fichero JSON seleccionado por el usuario */
+function importSession(input) {
+  const file = input.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = e => {
+    try {
+      const data = JSON.parse(e.target.result);
+      // Validación mínima de estructura
+      // typeof [] === 'object' en JS, así que necesitamos Array.isArray explícito
+      if (!data.v || !data.scores || typeof data.scores !== 'object' || Array.isArray(data.scores))
+        throw new Error('Formato no reconocido');
+      if (!['A','B','C'].includes(data.selectedLevel)) data.selectedLevel = null;
+      _applySessionData(data);
+      localStorage.setItem(SESSION_KEY, JSON.stringify(data));
+      _showSaveIndicator('saved', '✓ Sesión importada');
+      // Navegar al paso guardado o al 0
+      goStep(Math.min(data.currentStep || 0, 4));
+      setTimeout(() => _showSaveIndicator('idle', 'Guardado automáticamente'), 2500);
+    } catch(err) {
+      alert('No se pudo cargar el fichero. Asegúrate de que es un JSON exportado por esta aplicación.');
+    }
+    input.value = ''; // reset para poder importar el mismo fichero dos veces
+  };
+  reader.readAsText(file);
+}
+
+/** Muestra el modal de confirmación antes de borrar la sesión */
+function confirmNewSession() {
+  document.getElementById('confirmOverlay').classList.add('open');
+}
+function closeConfirm() {
+  document.getElementById('confirmOverlay').classList.remove('open');
+}
+function executeNewSession() {
+  closeConfirm();
+  localStorage.removeItem(SESSION_KEY);
+  scores = {}; notes = {}; selectedLevel = null; currentStep = 0;
+  ['childName','childAge','childDx','evaluator','informant','observations'].forEach(id => {
+    document.getElementById(id).value = '';
+  });
+  document.getElementById('evalDate').valueAsDate = new Date();
+  document.querySelectorAll('.selector-card').forEach(c => c.classList.remove('selected'));
+  document.getElementById('questionsContainer').innerHTML = '';
+  // Fix #11: reconstruir aiContent dinámicamente para no depender de HTML hardcoded
+  const aiDiv = document.getElementById('aiContent');
+  aiDiv.innerHTML = '';
+  const infoCard = document.createElement('div');
+  infoCard.className = 'info-card';
+  infoCard.textContent = 'Pulsa el botón para generar recomendaciones personalizadas con IA basadas en el perfil evaluado.';
+  const genBtn = document.createElement('button');
+  genBtn.className = 'btn ai-btn';
+  genBtn.id = 'genBtn';
+  genBtn.textContent = '✨ Generar recomendaciones con IA';
+  genBtn.onclick = generateRecommendations;
+  aiDiv.appendChild(infoCard);
+  aiDiv.appendChild(genBtn);
+  goStep(0);
+  _showSaveIndicator('idle', 'Nueva sesión');
+}
+
+/** Carga la sesión guardada al recargar la página */
+function resumeSession() {
+  const raw = localStorage.getItem(SESSION_KEY);
+  if (!raw) return;
+  try {
+    const data = JSON.parse(raw);
+    _applySessionData(data);
+    document.getElementById('sessionBanner').classList.remove('visible');
+    goStep(Math.min(data.currentStep || 0, 4));
+    _showSaveIndicator('saved', '✓ Sesión restaurada');
+    setTimeout(() => _showSaveIndicator('idle', 'Guardado automáticamente'), 2500);
+  } catch(e) {
+    localStorage.removeItem(SESSION_KEY);
+  }
+}
+
+/** Descarta la sesión guardada y empieza de cero */
+function discardSession() {
+  localStorage.removeItem(SESSION_KEY);
+  document.getElementById('sessionBanner').classList.remove('visible');
+  _showSaveIndicator('idle', 'Nueva sesión');
+}
+
+/** Comprueba localStorage al arrancar y muestra el banner si hay sesión */
+function _checkStoredSession() {
+  const raw = localStorage.getItem(SESSION_KEY);
+  if (!raw) return;
+  try {
+    const data = JSON.parse(raw);
+    if (!data.v) throw new Error();
+    const savedAt = new Date(data.savedAt);
+    const diff    = Math.round((Date.now() - savedAt) / 60000);
+    // fix #8: guard contra NaN si savedAt está malformado
+    const timeStr = !isFinite(diff)
+      ? 'recientemente'
+      : diff < 60
+      ? `hace ${diff} min`
+      : diff < 1440
+      ? `hace ${Math.round(diff/60)} h`
+      : `el ${savedAt.toLocaleDateString('es-ES')}`;
+    const name = data.childName ? ` de ${data.childName}` : '';
+    document.getElementById('sessionBannerDesc').textContent =
+      `Evaluación${name} guardada ${timeStr}. ¿Quieres continuar donde lo dejaste?`;
+    document.getElementById('sessionBanner').classList.add('visible');
+  } catch(e) {
+    localStorage.removeItem(SESSION_KEY);
+  }
+}
+
+// ── Conectar autoguardado a todos los campos del formulario ──
+document.querySelectorAll('#step0 input, #step0 textarea').forEach(el => {
+  el.addEventListener('input', _scheduleSave);
+});
+
+// ══════════════════════════════════════════════════════════
+//  OPCIÓN C — Historial de evaluaciones y comparativa
+// ══════════════════════════════════════════════════════════
+
+const HISTORY_KEY   = 'matriz_comm_v1_history';
+const AREA_COLORS_C = { 'Rechazar':'#D85A30','Obtener':'#1D9E75','Social':'#534AB7','Información':'#185FA5' };
+
+/** Lee el historial de localStorage */
+function _loadHistory() {
+  try { return JSON.parse(localStorage.getItem(HISTORY_KEY)) || []; }
+  catch(e) { return []; }
+}
+
+/** Escribe el historial en localStorage */
+function _saveHistory(hist) {
+  localStorage.setItem(HISTORY_KEY, JSON.stringify(hist));
+}
+
+/** Calcula el snapshot de la sesión actual (sin depender del DOM del perfil) */
+function _buildSnapshot() {
+  const { totalDom, totalEm, totalBehaviors, areaScores, areaMax } = computeProfile();
+  const pct = Math.round((totalDom + totalEm * 0.5) / Math.max(totalBehaviors, 1) * 100);
+  const areaPcts = {};
+  Object.keys(areaScores).forEach(a => {
+    areaPcts[a] = areaMax[a] > 0 ? Math.round(areaScores[a] / areaMax[a] * 100) : 0;
+  });
+  return { totalDom, totalEm, pct, areaPcts };
+}
+
+/** Guarda la evaluación actual en el historial */
+function saveToHistory() {
+  const name = document.getElementById('childName').value.trim();
+  if (!name) { alert('Añade el nombre del niño/a antes de guardar en el historial.'); return; }
+  if (!selectedLevel) { alert('Selecciona un nivel de inicio antes de guardar.'); return; }
+
+  const hist = _loadHistory();
+  const snapshot = _buildSnapshot();
+  const entry = {
+    id:        Date.now(),
+    savedAt:   new Date().toISOString(),
+    evalDate:  document.getElementById('evalDate').value,
+    childName: name,
+    childAge:  document.getElementById('childAge').value,
+    childDx:   document.getElementById('childDx').value,
+    evaluator: document.getElementById('evaluator').value,
+    selectedLevel,
+    scores:    JSON.parse(JSON.stringify(scores)),   // deep copy
+    notes:     JSON.parse(JSON.stringify(notes)),
+    snapshot
+  };
+
+  hist.push(entry);
+  _saveHistory(hist);
+
+  // Feedback visual en el botón
+  const btn = document.getElementById('saveHistoryBtn');
+  btn.textContent = '✓ Guardado en el historial';
+  btn.disabled = true;
+  setTimeout(() => {
+    btn.textContent = '📊 Guardar esta evaluación en el historial de progreso';
+    btn.disabled = false;
+  }, 2500);
+
+  // Mostrar pastilla del historial si es la primera entrada
+  _updateHistoryPill();
+}
+
+/** Muestra u oculta la pastilla según si hay entradas */
+function _updateHistoryPill() {
+  const hist = _loadHistory();
+  const pill = document.getElementById('historyPill');
+  if (pill) pill.style.display = hist.length > 0 ? '' : 'none';
+}
+
+/** Restaura una evaluación del historial como sesión activa */
+function restoreFromHistory(id) {
+  const hist  = _loadHistory();
+  const entry = hist.find(e => e.id === id);
+  if (!entry) return;
+  // Fix #10: usar modal propio en lugar de confirm() nativo
+  const d = entry.evalDate
+    ? new Date(entry.evalDate + 'T00:00:00').toLocaleDateString('es-ES',{day:'2-digit',month:'long',year:'numeric'})
+    : new Date(entry.savedAt).toLocaleDateString('es-ES',{day:'2-digit',month:'long',year:'numeric'});
+  _showConfirm(
+    '↩ Restaurar evaluación',
+    `¿Cargar la evaluación del <strong>${d}</strong> como sesión activa? La sesión actual no guardada se perderá.`,
+    'Restaurar',
+    () => {
+      _applySessionData(entry);
+      saveSession();
+      goStep(2);
+    }
+  );
+}
+
+/** Elimina una entrada del historial */
+function deleteFromHistory(id) {
+  // Fix #10: usar modal propio en lugar de confirm() nativo
+  _showConfirm(
+    '🗑 Eliminar evaluación',
+    '¿Eliminar esta evaluación del historial? Esta acción <strong>no se puede deshacer</strong>.',
+    'Eliminar',
+    () => {
+      const hist = _loadHistory().filter(e => e.id !== id);
+      _saveHistory(hist);
+      renderHistory();
+      _updateHistoryPill();
+    }
+  );
+}
+
+/** Muestra el modal de confirmación genérico */
+function _showConfirm(title, body, confirmLabel, onConfirm) {
+  const overlay = document.getElementById('confirmOverlay');
+  document.querySelector('.confirm-title').textContent = title;
+  document.querySelector('.confirm-body').innerHTML = body;
+  const confirmBtn = document.querySelector('.confirm-actions .btn.primary');
+  confirmBtn.textContent = confirmLabel;
+  // Sustituir el onclick por el nuevo callback
+  const fresh = confirmBtn.cloneNode(true);
+  fresh.addEventListener('click', () => { closeConfirm(); onConfirm(); });
+  confirmBtn.replaceWith(fresh);
+  overlay.classList.add('open');
+}
+
+/** Renderiza el paso 5 completo */
+function renderHistory() {
+  const hist = _loadHistory();
+
+  // ── Gráfico de evolución ──
+  const evoDiv = document.getElementById('evolutionChart');
+  if (hist.length < 2) {
+    evoDiv.innerHTML = hist.length === 0
+      ? `<div class="history-empty">📭 Aún no hay evaluaciones guardadas.<br>Completa una evaluación, ve al <strong>Paso 4 · Perfil</strong> y pulsa <em>"Guardar en el historial"</em>.</div>`
+      : `<div class="info-card" style="margin-bottom:1rem">📈 Guarda al menos <strong>2 evaluaciones</strong> para ver el gráfico de evolución temporal.</div>`;
+  } else {
+    const labels  = hist.map(e => {
+      const d = e.evalDate ? new Date(e.evalDate + 'T00:00:00') : new Date(e.savedAt);
+      return d.toLocaleDateString('es-ES', { day:'2-digit', month:'short', year:'2-digit' });
+    });
+    const areas   = ['Rechazar','Obtener','Social','Información'];
+    const datasets = [
+      {
+        label: '% Global',
+        data: hist.map(e => e.snapshot.pct),
+        borderColor: '#1A1A1E', backgroundColor: 'rgba(26,26,30,0.06)',
+        borderWidth: 2, pointRadius: 4, tension: 0.3, fill: false
+      },
+      ...areas.map(a => ({
+        label: a,
+        data: hist.map(e => e.snapshot.areaPcts[a] || 0),
+        borderColor: AREA_COLORS_C[a],
+        backgroundColor: AREA_COLORS_C[a] + '18',
+        borderWidth: 1.5, pointRadius: 3, tension: 0.3, fill: false
+      }))
+    ];
+
+    evoDiv.innerHTML = `
+      <p class="func-section-title">Evolución temporal</p>
+      <div class="chart-container">
+        <p class="chart-title">Porcentaje por área en cada evaluación</p>
+        <canvas id="evolutionLineChart"></canvas>
+      </div>`;
+
+    // Destruir chart previo si existe
+    if (window._evoChart) window._evoChart.destroy();
+    window._evoChart = new Chart(
+      document.getElementById('evolutionLineChart').getContext('2d'),
+      {
+        type: 'line',
+        data: { labels, datasets },
+        options: {
+          responsive: true,
+          maintainAspectRatio: true,
+          plugins: {
+            legend: { position: 'bottom', labels: { font: { size: 10 }, boxWidth: 12, padding: 10 } },
+            tooltip: { callbacks: { label: ctx => ` ${ctx.dataset.label}: ${ctx.raw}%` } }
+          },
+          scales: {
+            y: { min: 0, max: 100, ticks: { stepSize: 25, font: { size: 10 }, color: '#6B6B78', callback: v => v + '%' }, grid: { color: '#E0E0E5' } },
+            x: { ticks: { font: { size: 10 }, color: '#6B6B78' }, grid: { display: false } }
+          }
+        }
+      }
+    );
+  }
+
+  // ── Tabla de progreso por función ──
+  const tableDiv = document.getElementById('progressTable');
+  if (hist.length >= 2) {
+    // Fix #09: usar el superconjunto de preguntas de TODOS los niveles del historial
+    // para que la tabla sea correcta aunque haya entradas de niveles distintos
+    const levelsInHistory = [...new Set(hist.map(e => e.selectedLevel))];
+    let qs = questionsA;
+    if (levelsInHistory.includes('C')) qs = questionsC;
+    else if (levelsInHistory.includes('B')) qs = questionsB;
+    const dateHeaders = hist.map((e, i) => {
+      const d = e.evalDate ? new Date(e.evalDate + 'T00:00:00') : new Date(e.savedAt);
+      return `<th>Eval. ${i+1}<br><span style="font-weight:400">${d.toLocaleDateString('es-ES',{day:'2-digit',month:'short'})}</span></th>`;
+    }).join('');
+
+    const rows = qs.map(q => {
+      const cells = hist.map(e => {
+        const s = e.scores[q.id] || {};
+        const hasDom = Object.values(s).some(v => v === 'dominado');
+        const hasEm  = Object.values(s).some(v => v === 'emergente');
+        const cls    = hasDom ? 'dom' : hasEm ? 'em' : 'none';
+        const char   = hasDom ? 'X' : hasEm ? '/' : '·';
+        return `<td><span class="pt-chip ${cls}">${char}</span></td>`;
+      }).join('');
+      return `<tr><td style="white-space:nowrap;font-weight:500;color:var(--color-text-primary)">${q.title}</td>${cells}</tr>`;
+    }).join('');
+
+    tableDiv.innerHTML = `
+      <p class="func-section-title">Progreso por función comunicativa</p>
+      <div class="progress-table-wrap">
+        <table class="progress-table">
+          <thead><tr><th>Función</th>${dateHeaders}</tr></thead>
+          <tbody>${rows}</tbody>
+        </table>
+      </div>`;
+  } else {
+    tableDiv.innerHTML = '';
+  }
+
+  // ── Tarjetas de historial ──
+  const cardsDiv = document.getElementById('historyCards');
+  if (hist.length === 0) {
+    cardsDiv.innerHTML = '';
+    return;
+  }
+
+  cardsDiv.innerHTML = [...hist].reverse().map(e => {
+    const d = e.evalDate ? new Date(e.evalDate + 'T00:00:00') : new Date(e.savedAt);
+    const dateStr  = d.toLocaleDateString('es-ES', { weekday:'long', year:'numeric', month:'long', day:'numeric' });
+    const levelMap = { A:'Preintencional', B:'Intencional', C:'Comunicación intencional' };
+    const areaBars = ['Rechazar','Obtener','Social','Información'].map(a => {
+      const pct = e.snapshot.areaPcts[a] || 0;
+      return `<div class="history-area-row">
+        <span class="history-area-name">${a}</span>
+        <div class="history-area-bar-wrap">
+          <div class="history-area-bar" style="width:${pct}%;background:${AREA_COLORS_C[a]}"></div>
+        </div>
+        <span class="history-area-pct" style="color:${AREA_COLORS_C[a]}">${pct}%</span>
+      </div>`;
+    }).join('');
+
+    return `<div class="history-card">
+      <div class="history-card-header">
+        <span class="history-card-date">📅 ${dateStr}</span>
+        <span class="history-card-level">Nivel ${e.selectedLevel} · ${levelMap[e.selectedLevel]||''}</span>
+      </div>
+      <div class="history-card-metrics">
+        <div class="history-metric"><div class="history-metric-num" style="color:var(--teal)">${e.snapshot.pct}%</div><div class="history-metric-lbl">Global</div></div>
+        <div class="history-metric"><div class="history-metric-num" style="color:var(--green)">${e.snapshot.totalDom}</div><div class="history-metric-lbl">Dominadas</div></div>
+        <div class="history-metric"><div class="history-metric-num" style="color:var(--amber)">${e.snapshot.totalEm}</div><div class="history-metric-lbl">Emergentes</div></div>
+        <div class="history-metric"><div class="history-metric-num">${Object.keys(e.notes||{}).length}</div><div class="history-metric-lbl">Notas</div></div>
+      </div>
+      <div class="history-area-bars">${areaBars}</div>
+      <div class="history-card-actions">
+        <button class="history-action-btn" onclick="restoreFromHistory(${e.id})">↩ Restaurar sesión</button>
+        <button class="history-action-btn danger" onclick="deleteFromHistory(${e.id})">🗑 Eliminar</button>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+// ── Detectar estado de conexión en tiempo real ──
+function _updateOnlineStatus() {
+  const banner = document.getElementById('offlineBanner');
+  if (!banner) return;
+  banner.style.display = navigator.onLine ? 'none' : 'flex';
+}
+window.addEventListener('online',  _updateOnlineStatus);
+window.addEventListener('offline', _updateOnlineStatus);
+_updateOnlineStatus(); // comprobar al arrancar
+
+// ══════════════════════════════════════════════════════════
+//  PWA — Registro del Service Worker
+// ══════════════════════════════════════════════════════════
+
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('./sw.js')
+      .then(reg => {
+        // Detectar nueva versión disponible y mostrar banner
+        reg.addEventListener('updatefound', () => {
+          const newWorker = reg.installing;
+          newWorker.addEventListener('statechange', () => {
+            if (newWorker.state === 'installed' && navigator.serviceWorker.controller) {
+              _showUpdateBanner();
+            }
+          });
+        });
+      })
+      .catch(err => console.warn('SW no registrado:', err));
+
+    // Recargar cuando el nuevo SW tome el control
+    navigator.serviceWorker.addEventListener('controllerchange', () => {
+      window.location.reload();
+    });
+  });
+}
+
+function _showUpdateBanner() {
+  const banner = document.getElementById('updateBanner');
+  if (banner) banner.style.display = 'flex';
+}
+
+function applyUpdate() {
+  const banner = document.getElementById('updateBanner');
+  if (banner) banner.style.display = 'none';
+  navigator.serviceWorker.controller?.postMessage('SKIP_WAITING');
+}
+
+// Inicializar fecha y step inicial
+document.getElementById('evalDate').valueAsDate = new Date();
+_checkStoredSession();
+_updateHistoryPill();
+goStep(0);
+</script>
+</body>
+</html>
